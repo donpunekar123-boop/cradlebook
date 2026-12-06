@@ -1,0 +1,11 @@
+# Never send secrets, private media or local builds into an image.
+.env
+.env.*
+!.env.example
+storage
+backups
+node_modules
+.next
+src/generated
+*.log
+.git

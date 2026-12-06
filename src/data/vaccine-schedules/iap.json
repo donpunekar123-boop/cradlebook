@@ -1,0 +1,57 @@
+{
+  "key": "IAP",
+  "name": "IAP",
+  "title": "Indian Academy of Pediatrics immunization schedule",
+  "source": "IAP Advisory Committee on Vaccines and Immunization Practices (ACVIP), schedule for 0–18 years",
+  "sourceUrl": "https://acvip.org/professional/columns/iap-recommended-immunization-schedule",
+  "asOf": "2023",
+  "note": "Influenza is then given once a year until 5 years; it is listed only for the first two doses.",
+  "doses": [
+    { "code": "BCG", "name": "BCG (tuberculosis)", "dose": "Single dose", "at": "0d" },
+    { "code": "OPV", "name": "Polio, oral", "dose": "Dose 0", "at": "0d" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 1", "at": "0d" },
+
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 1", "at": "6w" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 1", "at": "6w" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 1", "at": "6w" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 2", "at": "6w" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 1", "at": "6w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 1", "at": "6w" },
+
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 2", "at": "10w" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 2", "at": "10w" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 2", "at": "10w" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 3", "at": "10w" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 2", "at": "10w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 2", "at": "10w" },
+
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 3", "at": "14w" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 3", "at": "14w" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 3", "at": "14w" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 4", "at": "14w" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 3", "at": "14w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 3", "at": "14w" },
+
+    { "code": "Flu", "name": "Influenza", "dose": "Dose 1", "at": "6m" },
+    { "code": "TCV", "name": "Typhoid conjugate", "dose": "Single dose", "at": "6m", "window": "6–9 months" },
+    { "code": "Flu", "name": "Influenza", "dose": "Dose 2", "at": "7m" },
+    { "code": "MMR", "name": "Measles, mumps, rubella", "dose": "Dose 1", "at": "9m" },
+    { "code": "HepA", "name": "Hepatitis A", "dose": "Dose 1", "at": "12m" },
+
+    { "code": "MMR", "name": "Measles, mumps, rubella", "dose": "Dose 2", "at": "15m" },
+    { "code": "Var", "name": "Varicella (chickenpox)", "dose": "Dose 1", "at": "15m" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Booster", "at": "15m" },
+
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Booster 1", "at": "16m", "window": "16–18 months" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Booster", "at": "16m", "window": "16–18 months" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Booster", "at": "16m", "window": "16–18 months" },
+    { "code": "HepA", "name": "Hepatitis A", "dose": "Dose 2", "at": "18m", "window": "18–19 months, inactivated vaccine only" },
+    { "code": "Var", "name": "Varicella (chickenpox)", "dose": "Dose 2", "at": "18m", "window": "3–6 months after dose 1" },
+
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Booster 2", "at": "4y", "window": "4–6 years" },
+    { "code": "MMR", "name": "Measles, mumps, rubella", "dose": "Dose 3", "at": "4y", "window": "4–6 years" },
+    { "code": "HPV", "name": "Human papillomavirus", "dose": "Dose 1", "at": "9y", "window": "9–14 years" },
+    { "code": "HPV", "name": "Human papillomavirus", "dose": "Dose 2", "at": "9y6m", "window": "6 months after dose 1" },
+    { "code": "Tdap", "name": "Tetanus, diphtheria, pertussis", "dose": "Booster", "at": "10y", "window": "10–12 years" }
+  ]
+}

@@ -1,0 +1,302 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-serif);
+  --font-serif: var(--font-serif);
+  --font-native: var(--font-arabic);
+  --color-link: var(--link);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-sage: var(--sage);
+  --color-sage-foreground: var(--sage-foreground);
+  --color-sage-soft: var(--sage-soft);
+  --color-amber: var(--amber);
+  --color-amber-foreground: var(--amber-foreground);
+  --color-amber-soft: var(--amber-soft);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-hairline: var(--hairline);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lift: var(--shadow-lift);
+
+  /* Editorial type scale: serif display sizes with tight leading,
+     restrained sans for everything functional. */
+  --text-display: 3.5rem;
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.02em;
+  --text-headline: 2.25rem;
+  --text-headline--line-height: 1.08;
+  --text-headline--letter-spacing: -0.015em;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.2;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.25rem;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-pearl: var(--pearl);
+  --color-gum: var(--gum);
+  --color-milk: var(--milk);
+  --color-star: var(--star);
+  --color-gold: var(--gold);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ───────────── Cradlebook tokens: "Moonlight Keepsake" ─────────────
+   Light: lavender-tinted paper, white cards on lavender hairlines, ink navy
+   for text and buttons, dusty lavender for accents and the WHO chart band.
+   Dark: midnight navy, lifted navy-slate cards, pearl text, lavender accents.
+   Colour stays quiet: sage means done, amber means soon, rose means attention.
+   The only gradients are the low-opacity twilight washes (.twilight). */
+:root {
+  --background: #f7f6fb;
+  --foreground: #141e38;         /* ink navy, 15.9:1 on background */
+  --surface: #ffffff;
+  --surface-sunken: #efedf7;
+  --card: #ffffff;
+  --card-foreground: #141e38;
+  --popover: #ffffff;
+  --popover-foreground: #141e38;
+  --primary: #141e38;            /* buttons and the key data line */
+  --primary-foreground: #ffffff;
+  --secondary: #ede9f7;
+  --secondary-foreground: #141e38;
+  --muted: #ede9f7;
+  --muted-foreground: #5b6079;   /* 5.9:1 on background */
+  --accent: #ede9f7;
+  --accent-foreground: #2c2556;
+  --link: #5a4a9c;               /* deep lavender ink for inline actions, 6.7:1 */
+  --lavender: #c9bce8;
+  --lavender-soft: #ede9f7;
+  --destructive: #b4384b;
+  --border: #e6e2f0;
+  --hairline: #ebe8f3;
+  --input: #dcd7ea;
+  --ring: #9c8fcb;
+
+  --sage: #5f8f78;
+  --sage-foreground: #2f5544;
+  --sage-soft: #e3efe8;
+  --amber: #c08a2a;
+  --amber-foreground: #6e4c0c;
+  --amber-soft: #f6ecd7;
+
+  --chart-1: #141e38;
+  --chart-2: #8a7cc4;
+  --chart-3: #5f8f78;
+  --chart-4: #c08a2a;
+  --chart-5: #5b6079;
+  --chart-band: #ede9f7;         /* 15th–85th percentile */
+  --chart-curve: #a99bd6;        /* WHO percentile lines */
+  /* Keepsake illustrations: pearl teeth, gums, milk, the night sky */
+  --pearl: #fffdf8;
+  --pearl-shade: #dcd3c6;
+  --gum: #efdde8;
+  --gum-shade: #dcc4d4;
+  --teething: #e7c6dc;
+  --milk: #fbf6ec;
+  --milk-shade: #e6dcf2;
+  --glass: rgb(255 255 255 / 0.55);
+  --star: #9d8fd0;
+  --gold: #c9a24f;
+
+  /* Twilight wash: two soft radial glows, never a hard edge. */
+  --twilight:
+    radial-gradient(70% 60% at 22% 60%, rgb(201 188 232 / 0.45), transparent 70%),
+    radial-gradient(55% 55% at 88% 35%, rgb(185 176 226 / 0.22), transparent 70%);
+
+  --radius: 0.75rem;
+
+  --shadow-xs: 0 1px 1px rgb(20 30 56 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(20 30 56 / 0.05), 0 2px 8px -4px rgb(20 30 56 / 0.08);
+  --shadow-md: 0 1px 2px rgb(20 30 56 / 0.04), 0 10px 28px -14px rgb(20 30 56 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(20 30 56 / 0.05), 0 18px 40px -20px rgb(20 30 56 / 0.28);
+
+  --sidebar: #f2f0f9;
+  --sidebar-foreground: #141e38;
+  --sidebar-primary: #141e38;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ede9f7;
+  --sidebar-accent-foreground: #141e38;
+  --sidebar-border: #e6e2f0;
+  --sidebar-ring: #9c8fcb;
+}
+
+.dark {
+  --background: #0e1528;         /* midnight navy */
+  --foreground: #f4f2fa;         /* pearl */
+  --surface: #161f38;            /* lifted navy-slate */
+  --surface-sunken: #0a1020;
+  --card: #161f38;
+  --card-foreground: #f4f2fa;
+  --popover: #1a2440;
+  --popover-foreground: #f4f2fa;
+  --primary: #c9bce8;            /* lavender buttons with navy text */
+  --primary-foreground: #0e1528;
+  --secondary: #1c2643;
+  --secondary-foreground: #f4f2fa;
+  --muted: #1c2643;
+  --muted-foreground: #a3a7c2;   /* 7.6:1 on background */
+  --accent: #222c4c;
+  --accent-foreground: #e4ddf6;
+  --link: #c9bce8;
+  --lavender: #c9bce8;
+  --lavender-soft: #262f52;
+  --destructive: #f08c9b;
+  --border: #26304d;
+  --hairline: #1f2843;
+  --input: #2c3657;
+  --ring: #8a7cc4;
+
+  --sage: #8fc2a6;
+  --sage-foreground: #c5e3d2;
+  --sage-soft: #16291f;
+  --amber: #e2b866;
+  --amber-foreground: #f2dcaa;
+  --amber-soft: #2c2412;
+
+  --chart-1: #c9bce8;
+  --chart-2: #8a7cc4;
+  --chart-3: #8fc2a6;
+  --chart-4: #e2b866;
+  --chart-5: #a3a7c2;
+  --chart-band: #1d2647;
+  --chart-curve: #5d5a8c;
+  --pearl: #fbf8f1;
+  --pearl-shade: #b9b0c4;
+  --gum: #3b3352;
+  --gum-shade: #2b2540;
+  --teething: #b89ad6;
+  --milk: #f1eadb;
+  --milk-shade: #c9bce8;
+  --glass: rgb(255 255 255 / 0.08);
+  --star: #f4f2fa;
+  --gold: #e2c27c;
+
+  --twilight:
+    radial-gradient(70% 60% at 22% 60%, rgb(201 188 232 / 0.11), transparent 70%),
+    radial-gradient(55% 55% at 88% 35%, rgb(70 92 160 / 0.16), transparent 70%);
+
+  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -4px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.55);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px -20px rgb(0 0 0 / 0.65);
+
+  --sidebar: #0c1324;
+  --sidebar-foreground: #f4f2fa;
+  --sidebar-primary: #c9bce8;
+  --sidebar-primary-foreground: #0e1528;
+  --sidebar-accent: #1c2643;
+  --sidebar-accent-foreground: #f4f2fa;
+  --sidebar-border: #26304d;
+  --sidebar-ring: #8a7cc4;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.6;
+    /* Every weight, length, date and countdown lines up in columns. */
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    /* Fraunces: soft corners, optical sizing follows the font size. */
+    font-variation-settings: "SOFT" 60, "WONK" 0;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .font-serif {
+    font-variation-settings: "SOFT" 60, "WONK" 0;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+}
+
+/* A low-opacity twilight wash for the hero and the sign-in screen. */
+@utility twilight {
+  background-image: var(--twilight);
+  /* Feather every side so the wash never shows a box edge. */
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent),
+    linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask-composite: intersect;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Night sky: faint twinkle; still for reduced motion */
+@keyframes twinkle {
+  0%, 100% { opacity: var(--lo, 0.15); }
+  50% { opacity: var(--hi, 0.45); }
+}
+@utility twinkle {
+  animation: twinkle var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

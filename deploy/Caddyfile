@@ -1,0 +1,10 @@
+# HTTPS with automatic Let's Encrypt certificates for $DOMAIN.
+# No access log on purpose: request lines would record which photos were viewed.
+{$DOMAIN} {
+	encode zstd gzip
+	# Uploads are capped in the app (5 files x 10 MB); allow a little headroom.
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy app:3000
+}

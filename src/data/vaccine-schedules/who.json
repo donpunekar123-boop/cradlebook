@@ -1,0 +1,38 @@
+{
+  "key": "WHO",
+  "name": "WHO",
+  "title": "WHO recommended routine immunization for children",
+  "source": "WHO summary of recommendations for routine immunization (Table 1)",
+  "sourceUrl": "https://www.who.int/teams/immunization-vaccines-and-biologicals/policies/who-recommendations-for-routine-immunization---summary-tables",
+  "asOf": "2025",
+  "note": "The vaccines every country gives. Regional ones (yellow fever, Japanese encephalitis, typhoid, malaria) are not listed; add them with your doctor.",
+  "doses": [
+    { "code": "BCG", "name": "BCG (tuberculosis)", "dose": "Single dose", "at": "0d" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Birth dose", "at": "0d" },
+    { "code": "OPV", "name": "Polio, oral", "dose": "Birth dose", "at": "0d" },
+
+    { "code": "DTP-HepB-Hib", "name": "Diphtheria, tetanus, pertussis, hepatitis B, Hib", "dose": "Dose 1", "at": "6w" },
+    { "code": "OPV", "name": "Polio, oral", "dose": "Dose 1", "at": "6w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 1", "at": "6w" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 1", "at": "6w" },
+
+    { "code": "DTP-HepB-Hib", "name": "Diphtheria, tetanus, pertussis, hepatitis B, Hib", "dose": "Dose 2", "at": "10w" },
+    { "code": "OPV", "name": "Polio, oral", "dose": "Dose 2", "at": "10w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 2", "at": "10w" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 2", "at": "10w" },
+
+    { "code": "DTP-HepB-Hib", "name": "Diphtheria, tetanus, pertussis, hepatitis B, Hib", "dose": "Dose 3", "at": "14w" },
+    { "code": "OPV", "name": "Polio, oral", "dose": "Dose 3", "at": "14w" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 1", "at": "14w" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 3", "at": "14w" },
+
+    { "code": "MR", "name": "Measles, rubella", "dose": "Dose 1", "at": "9m" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 2", "at": "9m" },
+
+    { "code": "MR", "name": "Measles, rubella", "dose": "Dose 2", "at": "15m", "window": "15–18 months" },
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Booster 1", "at": "18m", "window": "12–23 months" },
+    { "code": "DTP", "name": "Diphtheria, tetanus, pertussis", "dose": "Booster 2", "at": "4y", "window": "4–7 years" },
+    { "code": "HPV", "name": "Human papillomavirus", "dose": "Dose 1", "at": "9y", "window": "9–14 years" },
+    { "code": "Td", "name": "Tetanus, diphtheria", "dose": "Booster 3", "at": "9y", "window": "9–15 years" }
+  ]
+}

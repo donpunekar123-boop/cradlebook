@@ -1,0 +1,615 @@
+// Cradlebook: a private, self-hosted keeper of a child's milestones, health and memories.
+// Data model inspired by babybuddy (child / measurements / medicine logs)
+// and KidsVaccineTracker (schedule-driven dose tracking).
+//
+// Conventions:
+//  - All measurements are stored in METRIC (kg, cm, °C). Imperial is a display concern.
+//  - All binary media lives in private storage; rows only hold a storage key.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Auth.js (NextAuth v5) ─────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts       Account[]
+  sessions       Session[]
+  preferences    UserPreference?
+  pickerSessions PhotoPickerSession[]
+
+  // Which parent wrote it — rendered as a quiet "Mom" / "Dad".
+  healthLogs HealthLog[] @relation("HealthLogAuthor")
+  milestones Milestone[] @relation("MilestoneAuthor")
+  media      MediaItem[] @relation("MediaAuthor")
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ───────────────────────────── Preferences & App Lock ─────────────────────────────
+
+enum UnitSystem {
+  METRIC
+  IMPERIAL
+}
+
+model UserPreference {
+  userId            String     @id
+  unitSystem        UnitSystem @default(METRIC)
+  // Optional 4-digit App Lock. Only a scrypt hash is stored, never the PIN.
+  pinEnabled        Boolean    @default(false)
+  pinHash           String?
+  // Brute-force protection: 5 wrong PINs -> cooldown that doubles each time.
+  pinFailedAttempts Int        @default(0)
+  pinLockedUntil    DateTime?
+  // Auto-lock after N minutes of inactivity (null = only on new browser session).
+  lockAfterMinutes  Int?
+  updatedAt         DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Child profile ─────────────────────────────
+
+enum Sex {
+  FEMALE
+  MALE
+}
+
+/// How the app refers to the child in its copy ("her", "his", "their").
+enum Pronouns {
+  SHE
+  HE
+  THEY
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+  UNKNOWN
+}
+
+enum VaccineSchedule {
+  WHO
+  IAP
+  CDC
+  CUSTOM
+}
+
+model ChildProfile {
+  id          String     @id @default(cuid())
+  name        String
+  nickname    String?
+  dateOfBirth DateTime   @db.Date
+  timeOfBirth String? // "HH:mm", optional, for the exact-age banner
+  sex         Sex        @default(FEMALE) // selects the WHO girls' or boys' reference curves
+  pronouns    Pronouns   @default(THEY)
+  bloodGroup  BloodGroup @default(UNKNOWN)
+
+  birthWeightKg Decimal? @db.Decimal(5, 3)
+  birthLengthCm Decimal? @db.Decimal(5, 2)
+  birthHeadCm   Decimal? @db.Decimal(5, 2)
+
+  // Emergency / quick-info card
+  pediatricianName  String?
+  pediatricianPhone String?
+  clinicName        String?
+  clinicAddress     String?
+  insuranceProvider String?
+  insuranceNumber   String?
+  nationalId        String?
+  emergencyNotes    String? @db.Text
+  motherPhone       String?
+  fatherPhone       String?
+
+  vaccineSchedule VaccineSchedule @default(WHO)
+
+  avatarMediaId String?    @unique
+  avatar        MediaItem? @relation("ChildAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  growthRecords  GrowthRecord[]
+  vaccineRecords VaccineRecord[]
+  healthLogs     HealthLog[]
+  allergies      Allergy[]
+  media          MediaItem[]         @relation("ChildMedia")
+  milestones     Milestone[]
+  milkFeeds      MilkFeed[]
+  solidMeals     SolidMeal[]
+  readiness      ReadinessCheck[]
+  teeth          ToothRecord[]
+  voices         AudioKeepsake[]
+  letters        TimeCapsuleLetter[]
+}
+
+model Allergy {
+  id        String          @id @default(cuid())
+  childId   String
+  allergen  String
+  reaction  String?
+  severity  AllergySeverity @default(MILD)
+  notedAt   DateTime?       @db.Date
+  createdAt DateTime        @default(now())
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
+// ───────────────────────────── Growth ─────────────────────────────
+
+model GrowthRecord {
+  id         String   @id @default(cuid())
+  childId    String
+  measuredAt DateTime @db.Date
+  weightKg   Decimal? @db.Decimal(5, 3)
+  heightCm   Decimal? @db.Decimal(5, 2) // recumbent length < 2y, standing height after
+  headCm     Decimal? @db.Decimal(5, 2)
+  notes      String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, measuredAt])
+}
+
+// ───────────────────────────── Vaccinations ─────────────────────────────
+
+enum VaccineStatus {
+  UPCOMING // stored state; OVERDUE is derived at read time from dueDate < today
+  COMPLETED
+  SKIPPED
+}
+
+model VaccineRecord {
+  id                 String          @id @default(cuid())
+  childId            String
+  // Links back to the editable schedule JSON (src/data/vaccine-schedules/*.json)
+  scheduleKey        VaccineSchedule
+  vaccineCode        String // e.g. "DTaP"
+  vaccineName        String // e.g. "Diphtheria, Tetanus & Pertussis"
+  doseLabel          String // e.g. "Dose 2", "Booster 1"
+  recommendedAgeDays Int // offset from DOB
+  dueDate            DateTime        @db.Date // auto-computed from DOB + offset; user-adjustable
+  status             VaccineStatus   @default(UPCOMING)
+  administeredAt     DateTime?       @db.Date
+  clinicName         String?
+  doctorName         String?
+  batchNumber        String?
+  notes              String?         @db.Text // e.g. "mild fever, fussy for a day"
+  sortOrder          Int             @default(0)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  child       ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  attachments MediaItem[]  @relation("VaccineAttachments") // photo of card / sticker
+
+  @@unique([childId, scheduleKey, vaccineCode, doseLabel])
+  @@index([childId, dueDate])
+}
+
+// ───────────────────────────── Health log ─────────────────────────────
+
+enum HealthEventType {
+  DOCTOR_VISIT
+  SYMPTOM
+  TEMPERATURE
+  MEDICATION
+  ALLERGY_REACTION
+  NOTE
+}
+
+model HealthLog {
+  id          String          @id @default(cuid())
+  childId     String
+  type        HealthEventType
+  occurredAt  DateTime // timestamp, not date — temperature readings need time
+  title       String
+  description String?         @db.Text
+
+  // SYMPTOM: e.g. ["fever", "teething", "rash"]
+  symptoms       String[]
+  // TEMPERATURE
+  temperatureC   Decimal?  @db.Decimal(4, 2)
+  // MEDICATION
+  medicationName String?
+  dosage         String? // "2.5 ml", "120 mg"
+  frequency      String? // "every 6h as needed"
+  startDate      DateTime? @db.Date
+  endDate        DateTime? @db.Date
+  // DOCTOR_VISIT
+  doctorName     String?
+  clinicName     String?
+  diagnosis      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId String?
+  author   User?   @relation("HealthLogAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  child       ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  attachments MediaItem[]  @relation("HealthAttachments") // prescriptions, lab reports
+
+  @@index([childId, occurredAt])
+  @@index([childId, type])
+}
+
+// ───────────────────────────── Media (photos & documents) ─────────────────────────────
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+  DOCUMENT
+}
+
+enum MediaSource {
+  GOOGLE_PHOTOS
+  UPLOAD
+}
+
+model MediaItem {
+  id      String      @id @default(cuid())
+  childId String
+  kind    MediaKind
+  source  MediaSource
+
+  // Google Photos Picker id — used to de-duplicate repeated imports.
+  googleMediaId String? @unique
+
+  // Private storage keys (local disk under UPLOAD_DIR or an S3-compatible bucket).
+  // Never exposed directly; served only via the authenticated /api/media/[id] route.
+  storageKey   String
+  thumbnailKey String?
+  mimeType     String
+  byteSize     Int
+  width        Int?
+  height       Int?
+  durationMs   Int?
+  blurDataUrl  String? @db.Text // tiny inline placeholder for buttery reveals
+  originalName String?
+
+  takenAt    DateTime? // EXIF DateTimeOriginal / Google creationTime
+  caption    String?   @db.Text
+  isFavorite Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId String?
+  author   User?   @relation("MediaAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  child        ChildProfile    @relation("ChildMedia", fields: [childId], references: [id], onDelete: Cascade)
+  avatarOf     ChildProfile?   @relation("ChildAvatar")
+  milestones   Milestone[]     @relation("MilestoneMedia")
+  healthLogs   HealthLog[]     @relation("HealthAttachments")
+  vaccineDoses VaccineRecord[] @relation("VaccineAttachments")
+
+  @@index([childId, takenAt])
+  @@index([childId, isFavorite])
+}
+
+// ───────────────────────────── Milestones ─────────────────────────────
+
+enum MilestoneCategory {
+  FIRST
+  MOTOR
+  LANGUAGE
+  SOCIAL
+  COGNITIVE
+  CELEBRATION
+  OTHER
+}
+
+model Milestone {
+  id          String            @id @default(cuid())
+  childId     String
+  title       String // "First smile", "First steps"
+  description String?           @db.Text
+  category    MilestoneCategory @default(FIRST)
+  achievedAt  DateTime          @db.Date
+  emoji       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  authorId String?
+  author   User?   @relation("MilestoneAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  media MediaItem[]  @relation("MilestoneMedia")
+
+  @@index([childId, achievedAt])
+}
+
+// ───────────────────────────── Google Photos Picker ─────────────────────────────
+
+enum PickerSessionStatus {
+  PENDING // created, waiting for the user to pick
+  IMPORTING // mediaItemsSet = true, server is downloading
+  DONE
+  EXPIRED
+  FAILED
+}
+
+model PhotoPickerSession {
+  id            String              @id // Google picker session id
+  userId        String
+  pickerUri     String
+  status        PickerSessionStatus @default(PENDING)
+  expireTime    DateTime?
+  importedCount Int                 @default(0)
+  skippedCount  Int                 @default(0)
+  error         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ───────────── Feeding (milk, solids, readiness) ─────────────
+
+// Who logged it, taken from the signed-in parent's allowlist role, never from the client.
+enum Parent {
+  MOM
+  DAD
+}
+
+enum MilkFeedType {
+  BREAST_LEFT
+  BREAST_RIGHT
+  BREAST_BOTH
+  BOTTLE_BREASTMILK
+  BOTTLE_FORMULA
+  MIXED
+}
+
+model MilkFeed {
+  id              String       @id @default(cuid())
+  childId         String
+  timestamp       DateTime // when the feed started
+  type            MilkFeedType
+  amountMl        Float? // bottles; empty for direct nursing
+  durationMinutes Int? // nursing sessions
+  loggedBy        Parent
+  notes           String?      @db.Text
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, timestamp])
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum FoodCategory {
+  FRUIT
+  VEGETABLE
+  GRAIN
+  PROTEIN
+  DAIRY
+  OTHER
+}
+
+enum PrepStyle {
+  PUREE
+  MASHED
+  FINGER_FOOD_BLW
+  SOFT_CHUNKS
+}
+
+enum AmountEaten {
+  NONE
+  TASTED
+  HALF
+  MOST
+  ALL
+}
+
+enum Enjoyment {
+  LOVED
+  NEUTRAL
+  DISLIKED
+}
+
+enum FoodReaction {
+  NONE
+  MILD_RASH
+  FUSSY_GAS
+  VOMITING
+  OTHER
+}
+
+model SolidMeal {
+  id            String       @id @default(cuid())
+  childId       String
+  timestamp     DateTime
+  mealType      MealType
+  foodName      String
+  foodCategory  FoodCategory
+  prepStyle     PrepStyle
+  amountOffered String? // free text: "2 tbsp"
+  amountEaten   AmountEaten
+  enjoyment     Enjoyment
+  isFirstTime   Boolean      @default(false) // set by the server: first log of this food
+  allergenTag   String? // one of the top allergens in src/data/feeding-guide.ts
+  reaction      FoodReaction @default(NONE)
+  reactionNotes String?      @db.Text
+  loggedBy      Parent
+  notes         String?      @db.Text
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, timestamp])
+  @@index([childId, foodName])
+}
+
+// Readiness signs for solids (CDC / AAP). One row per sign once a parent ticks it.
+enum ReadinessSign {
+  SITS_WITH_SUPPORT
+  HEAD_CONTROL
+  OPENS_MOUTH
+  SWALLOWS
+  BRINGS_TO_MOUTH
+  GRASPS_OBJECTS
+}
+
+model ReadinessCheck {
+  id          String        @id @default(cuid())
+  childId     String
+  sign        ReadinessSign
+  checked     Boolean       @default(false)
+  checkedDate DateTime?
+  loggedBy    Parent?
+  updatedAt   DateTime      @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, sign])
+}
+
+// ───────────── Keepsakes (teeth, voices, letters) ─────────────
+
+enum ToothStatus {
+  NOT_ERUPTED
+  TEETHING
+  ERUPTED
+}
+
+// One row per primary tooth once a parent logs it; codes in src/data/teeth.ts.
+model ToothRecord {
+  id          String      @id @default(cuid())
+  childId     String
+  toothCode   String // e.g. UPPER_CENTRAL_LEFT (her left)
+  status      ToothStatus @default(NOT_ERUPTED)
+  eruptedDate DateTime? // a calendar day, stored at 00:00 UTC
+  symptoms    String?     @db.Text
+  remedyNotes String?     @db.Text
+  loggedBy    Parent
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, toothCode])
+}
+
+enum AudioCategory {
+  LAUGH
+  COO
+  FIRST_WORD
+  LULLABY
+  OTHER
+}
+
+// A private recording. The file lives in UPLOAD_DIR and is streamed only by
+// /api/media/audio/[id] after the session, allowlist and PIN checks.
+model AudioKeepsake {
+  id              String        @id @default(cuid())
+  childId         String
+  title           String
+  recordedAt      DateTime
+  durationSeconds Int
+  storageKey      String        @unique
+  mimeType        String
+  sizeBytes       Int
+  category        AudioCategory @default(OTHER)
+  loggedBy        Parent
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, recordedAt])
+}
+
+model TimeCapsuleLetter {
+  id         String    @id @default(cuid())
+  childId    String
+  title      String
+  body       String    @db.Text
+  writtenAt  DateTime
+  author     Parent // set from the signed-in parent, never the client
+  isSealed   Boolean   @default(false)
+  unlockDate DateTime? // a calendar day, stored at 00:00 UTC
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, writtenAt])
+}

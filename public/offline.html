@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Offline</title>
+<style>
+  :root { --bg: #f7f6fb; --fg: #141e38; --muted: #5b6079; --link: #5a4a9c; --line: #e6e2f0; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0e1528; --fg: #f4f2fa; --muted: #a3a7c2; --link: #c9bce8; --line: #26304d; } }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    background: var(--bg); color: var(--fg);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-align: center;
+  }
+  h1 { font: italic 400 2.5rem/1.1 Georgia, "Times New Roman", serif; margin: 0 0 12px; }
+  p { color: var(--muted); margin: 0 auto 28px; max-width: 22rem; }
+  button {
+    font: inherit; font-size: .9rem; color: var(--fg); background: transparent; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 10px 20px;
+  }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Offline</h1>
+    <p>This app keeps nothing on this device, so it needs a connection. Everything will be here when you’re back online.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>

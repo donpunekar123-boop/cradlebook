@@ -1,0 +1,52 @@
+{
+  "key": "CDC",
+  "name": "CDC",
+  "title": "CDC child and adolescent immunization schedule",
+  "source": "CDC Child and Adolescent Immunization Schedule by Age, United States",
+  "sourceUrl": "https://www.cdc.gov/vaccines/hcp/imz-schedules/child-adolescent-age.html",
+  "asOf": "2025",
+  "note": "US recommendations have been revised often recently; confirm each dose with your pediatrician. Yearly influenza from 6 months and COVID-19 are not listed.",
+  "doses": [
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 1", "at": "0d" },
+    { "code": "RSV-mAb", "name": "RSV antibody (nirsevimab)", "dose": "Single dose", "at": "0d", "window": "Birth–8 months, if mother wasn't vaccinated in pregnancy" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 2", "at": "1m", "window": "1–2 months" },
+
+    { "code": "DTaP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 1", "at": "2m" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 1", "at": "2m" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 1", "at": "2m" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 1", "at": "2m" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 1", "at": "2m" },
+
+    { "code": "DTaP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 2", "at": "4m" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 2", "at": "4m" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 2", "at": "4m" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 2", "at": "4m" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 2", "at": "4m" },
+
+    { "code": "DTaP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 3", "at": "6m" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Dose 3", "at": "6m", "window": "Depends on the brand" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 3", "at": "6m" },
+    { "code": "Rota", "name": "Rotavirus", "dose": "Dose 3", "at": "6m", "window": "Depends on the brand" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 3", "at": "6m", "window": "6–18 months" },
+    { "code": "HepB", "name": "Hepatitis B", "dose": "Dose 3", "at": "6m", "window": "6–18 months" },
+
+    { "code": "MMR", "name": "Measles, mumps, rubella", "dose": "Dose 1", "at": "12m", "window": "12–15 months" },
+    { "code": "Var", "name": "Varicella (chickenpox)", "dose": "Dose 1", "at": "12m", "window": "12–15 months" },
+    { "code": "Hib", "name": "Haemophilus influenzae type b", "dose": "Booster", "at": "12m", "window": "12–15 months" },
+    { "code": "PCV", "name": "Pneumococcal", "dose": "Dose 4", "at": "12m", "window": "12–15 months" },
+    { "code": "HepA", "name": "Hepatitis A", "dose": "Dose 1", "at": "12m", "window": "12–23 months" },
+    { "code": "DTaP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 4", "at": "15m", "window": "15–18 months" },
+    { "code": "HepA", "name": "Hepatitis A", "dose": "Dose 2", "at": "18m", "window": "6 months after dose 1" },
+
+    { "code": "DTaP", "name": "Diphtheria, tetanus, pertussis", "dose": "Dose 5", "at": "4y", "window": "4–6 years" },
+    { "code": "IPV", "name": "Polio, inactivated", "dose": "Dose 4", "at": "4y", "window": "4–6 years" },
+    { "code": "MMR", "name": "Measles, mumps, rubella", "dose": "Dose 2", "at": "4y", "window": "4–6 years" },
+    { "code": "Var", "name": "Varicella (chickenpox)", "dose": "Dose 2", "at": "4y", "window": "4–6 years" },
+
+    { "code": "Tdap", "name": "Tetanus, diphtheria, pertussis", "dose": "Booster", "at": "11y", "window": "11–12 years" },
+    { "code": "HPV", "name": "Human papillomavirus", "dose": "Dose 1", "at": "11y", "window": "From 9 years; usually 11–12" },
+    { "code": "MenACWY", "name": "Meningococcal ACWY", "dose": "Dose 1", "at": "11y", "window": "11–12 years" },
+    { "code": "HPV", "name": "Human papillomavirus", "dose": "Dose 2", "at": "11y6m", "window": "6–12 months after dose 1" },
+    { "code": "MenACWY", "name": "Meningococcal ACWY", "dose": "Dose 2", "at": "16y" }
+  ]
+}

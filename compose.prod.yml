@@ -1,0 +1,75 @@
+# Production: Postgres + Cradlebook + Caddy (automatic HTTPS). See docs/DEPLOY.md.
+#   docker compose -f compose.prod.yml up -d --build
+# Only Caddy publishes ports. The database and the app are private to this network.
+# COMPOSE_PROJECT_NAME, POSTGRES_USER and POSTGRES_DB in .env override the names below
+# (keep your old values there if you first deployed under another name).
+name: cradlebook
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cradlebook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cradlebook}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies pending migrations, then exits. The app starts only if it succeeded.
+  migrate:
+    build:
+      context: .
+      target: migrate
+      args: &brand
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-}
+        NEXT_PUBLIC_APP_NAME_NATIVE: ${NEXT_PUBLIC_APP_NAME_NATIVE:-}
+        NEXT_PUBLIC_APP_NAME_NATIVE_LANG: ${NEXT_PUBLIC_APP_NAME_NATIVE_LANG:-}
+        NEXT_PUBLIC_APP_NAME_MEANING: ${NEXT_PUBLIC_APP_NAME_MEANING:-}
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cradlebook}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cradlebook}?schema=public
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+      args: *brand
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cradlebook}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cradlebook}?schema=public
+      UPLOAD_DIR: /data/uploads
+      AUTH_TRUST_HOST: "true"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+volumes:
+  pg:
+  uploads:
+  caddy_data:
+  caddy_config:
