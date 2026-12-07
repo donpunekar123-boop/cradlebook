@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, Loader2, Minus, Paperclip } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useActionState, useEffect, useState } from "react";
+import { toast } from "@/lib/toast";
 
 import { removeAttachment } from "@/app/(app)/health/actions";
 import { markVisitGiven, recordDose, resetDose, skipDose, type DoseFormState } from "@/app/(app)/vaccines/actions";
@@ -11,12 +11,13 @@ import { FilePicker } from "@/components/media/file-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { AdaptiveSheet, AdaptiveSheetDescription, AdaptiveSheetTitle } from "@/components/glass/adaptive-sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { keepValues } from "@/lib/keep-values";
 import { cn } from "@/lib/utils";
 
 import type { DoseView, VisitView } from "./types";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 const STATE_TEXT: Record<DoseView["state"], string> = {
   given: "Given",
@@ -76,9 +77,13 @@ function DoseRow({ d, onOpen }: { d: DoseView; onOpen: () => void }) {
 export function VaccineTimeline({ visits }: { visits: VisitView[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const all = visits.flatMap((v) => v.doses);
   const open = all.find((d) => d.id === openId) ?? null;
+  // Keep the last entry on screen while the drawer slides away.
+  const [shownId, setShownId] = useState(openId);
+  if (openId && openId !== shownId) setShownId(openId);
+  const sheetDose = all.find((x) => x.id === shownId) ?? null;
 
   // Completed visits before the first open one fold into a single line.
   const firstOpen = visits.findIndex((v) => v.state !== "done");
@@ -103,7 +108,7 @@ export function VaccineTimeline({ visits }: { visits: VisitView[] }) {
             <li key={v.key} className="relative pb-10 pl-6 last:pb-0">
               <Marker state={v.state} />
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 className="font-serif text-title">{v.age}</h3>
+                <h2 className="font-serif text-title">{v.age}</h2>
                 <p className="text-label text-muted-foreground tabular-nums">{v.dueLabel}</p>
               </div>
               <ul className="mt-1 divide-y divide-hairline">
@@ -131,11 +136,9 @@ export function VaccineTimeline({ visits }: { visits: VisitView[] }) {
         })}
       </ol>
 
-      <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SheetContent side="right" className="w-full gap-0 border-border bg-background p-0 sm:max-w-md">
-          {open && <DoseSheet key={open.id} d={open} onDone={() => setOpenId(null)} />}
-        </SheetContent>
-      </Sheet>
+      <AdaptiveSheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        {sheetDose && <DoseSheet key={sheetDose.id} d={sheetDose} onDone={() => setOpenId(null)} />}
+      </AdaptiveSheet>
     </>
   );
 }
@@ -148,7 +151,7 @@ const today = () => {
 
 function DoseSheet({ d, onDone }: { d: DoseView; onDone: () => void }) {
   const [state, action, saving] = useActionState<DoseFormState, FormData>(recordDose, {});
-  const [busy, start] = useTransition();
+  const [busy, start] = useSubmitTransition();
   useEffect(() => {
     if (state.ok) {
       toast(state.message && state.message !== "Saved" ? state.message : `${d.name}, ${d.dose.toLowerCase()} saved`);
@@ -161,13 +164,13 @@ function DoseSheet({ d, onDone }: { d: DoseView; onDone: () => void }) {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-      <SheetTitle className="pr-8 font-serif text-title font-normal">{d.name}</SheetTitle>
-      <SheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
+      <AdaptiveSheetTitle className="pr-8 font-serif text-title font-normal">{d.name}</AdaptiveSheetTitle>
+      <AdaptiveSheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
         {d.dose} · due {d.dueLabel}
         {d.window && <span className="block">{d.window}</span>}
-      </SheetDescription>
+      </AdaptiveSheetDescription>
 
-      <form onSubmit={keepValues(action)} noValidate className="mt-8 grid gap-5">
+      <form onSubmit={keepValues(action, saving)} noValidate className="mt-8 grid gap-5">
         <input type="hidden" name="id" value={d.id} />
         <div className="grid gap-2">
           <Label htmlFor="administeredAt" className="text-label font-medium">

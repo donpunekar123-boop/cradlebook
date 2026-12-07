@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ServiceWorker } from "@/components/providers/service-worker";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -65,14 +66,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider>{children}</TooltipProvider>
+          <MotionProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </MotionProvider>
           <ServiceWorker />
+          {/* Frosted glass toasts (styled in globals.css): swipe to dismiss, stack on hover. */}
           <Toaster
             position="top-center"
+            offset={{ top: "max(env(safe-area-inset-top), 0.75rem)" }}
+            mobileOffset={{ top: "max(env(safe-area-inset-top), 0.75rem)" }}
+            gap={10}
             toastOptions={{
               classNames: {
-                toast: "!rounded-full !border-border !bg-popover !px-5 !py-3 !text-foreground !shadow-md",
+                toast: "!rounded-2xl !px-4 !py-3 !text-[0.9375rem]",
                 error: "!text-destructive",
+                actionButton: "!h-8 !text-label",
               },
             }}
           />

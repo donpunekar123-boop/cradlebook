@@ -39,8 +39,7 @@ function Tel({ n, label }: { n: string; label?: string }) {
 const SEVERITY = { MILD: "Mild", MODERATE: "Moderate", SEVERE: "Severe" } as const;
 
 async function Card() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const pro = pronounsFor(child.pronouns);
   const [allergies, meds, lastWeight, units] = await Promise.all([

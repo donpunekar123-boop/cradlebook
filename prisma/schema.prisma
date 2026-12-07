@@ -177,6 +177,11 @@ model ChildProfile {
   teeth          ToothRecord[]
   voices         AudioKeepsake[]
   letters        TimeCapsuleLetter[]
+  playSessions   PlaySessionLog[]
+  devMilestones  MilestoneProgress[]
+  toys           ToyItem[]
+  reminders      Reminder[]
+  notifications  InAppNotification[]
 }
 
 model Allergy {
@@ -343,11 +348,12 @@ model MediaItem {
   authorId String?
   author   User?   @relation("MediaAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
-  child        ChildProfile    @relation("ChildMedia", fields: [childId], references: [id], onDelete: Cascade)
-  avatarOf     ChildProfile?   @relation("ChildAvatar")
-  milestones   Milestone[]     @relation("MilestoneMedia")
-  healthLogs   HealthLog[]     @relation("HealthAttachments")
-  vaccineDoses VaccineRecord[] @relation("VaccineAttachments")
+  child         ChildProfile        @relation("ChildMedia", fields: [childId], references: [id], onDelete: Cascade)
+  avatarOf      ChildProfile?       @relation("ChildAvatar")
+  milestones    Milestone[]         @relation("MilestoneMedia")
+  healthLogs    HealthLog[]         @relation("HealthAttachments")
+  vaccineDoses  VaccineRecord[]     @relation("VaccineAttachments")
+  devMilestones MilestoneProgress[] @relation("MilestonePhoto")
 
   @@index([childId, takenAt])
   @@index([childId, isFavorite])
@@ -592,7 +598,8 @@ model AudioKeepsake {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  child         ChildProfile        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  devMilestones MilestoneProgress[] @relation("MilestoneAudio")
 
   @@index([childId, recordedAt])
 }
@@ -612,4 +619,192 @@ model TimeCapsuleLetter {
   child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@index([childId, writtenAt])
+}
+
+// ───────────── Development & play (/play) ─────────────
+// Activities, milestones and monthly transitions are curated, sourced data in
+// src/data/ (CDC, AAP, Pathways.org); rows here only hold what a parent logged.
+
+enum DevPillar {
+  PHYSICAL_MOTOR
+  COGNITIVE_LANGUAGE
+  SENSORY_CREATIVITY
+  SOCIO_EMOTIONAL
+}
+
+enum PlayEnjoyment {
+  LOVED
+  CURIOUS
+  NEUTRAL
+  TIRED
+}
+
+model PlaySessionLog {
+  id           String        @id @default(cuid())
+  childId      String
+  activityId   String // an id in src/data/play-activities.ts
+  playedAt     DateTime
+  enjoyment    PlayEnjoyment
+  whatLitHerUp String?       @db.Text // the Play Passport note
+  everydayCue  String? // a tiny game to repeat at bath or nappy time
+  loggedBy     Parent
+  createdAt    DateTime      @default(now())
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, playedAt])
+}
+
+// No "overdue" or "behind": a milestone is not yet seen, emerging, or seen.
+enum MilestoneState {
+  NOT_YET
+  EMERGING
+  OBSERVED
+}
+
+model MilestoneProgress {
+  id            String         @id @default(cuid())
+  childId       String
+  milestoneCode String // a code in src/data/milestones.ts
+  pillar        DevPillar
+  status        MilestoneState @default(NOT_YET)
+  observedDate  DateTime? // a calendar day, stored at 00:00 UTC
+  linkedPhotoId String?
+  linkedAudioId String?
+  notes         String?        @db.Text
+  loggedBy      Parent
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  child       ChildProfile   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  linkedPhoto MediaItem?     @relation("MilestonePhoto", fields: [linkedPhotoId], references: [id], onDelete: SetNull)
+  linkedAudio AudioKeepsake? @relation("MilestoneAudio", fields: [linkedAudioId], references: [id], onDelete: SetNull)
+
+  @@unique([childId, milestoneCode])
+}
+
+enum ToyStatus {
+  ON_SHELF
+  STORED
+  OUTGROWN
+}
+
+model ToyItem {
+  id             String    @id @default(cuid())
+  childId        String
+  name           String
+  brandOrSource  String?
+  pillar         DevPillar
+  ageRangeMonths String // "6–9m"
+  status         ToyStatus @default(STORED)
+  lastRotatedAt  DateTime? // when it last went onto (or off) the shelf
+  notes          String?   @db.Text
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, status])
+}
+
+// ───────────── Reminders & notifications ─────────────
+
+// One row per phone or browser that allowed notifications.
+model PushSubscription {
+  id          String   @id @default(cuid())
+  userEmail   String
+  parentRole  Parent
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  deviceLabel String?
+  createdAt   DateTime @default(now())
+
+  @@index([parentRole])
+}
+
+enum ReminderCategory {
+  FEEDING
+  PLAY
+  VACCINE
+  MEDICINE
+  TOY_ROTATION
+  KEEPSAKE
+  CUSTOM
+}
+
+enum ReminderSchedule {
+  ONCE
+  DAILY
+  WEEKLY
+  MONTHLY // on her monthly birthday
+  INTERVAL_DAYS
+  FEED_GAP_HOURS
+}
+
+model Reminder {
+  id              String           @id @default(cuid())
+  childId         String
+  // Built-in reminders carry a key so they are created once and stay editable.
+  systemKey       String?
+  title           String
+  note            String? // shown as the notification body
+  category        ReminderCategory
+  scheduleType    ReminderSchedule
+  timeOfDay       String? // "HH:mm" in `timezone`
+  intervalValue   Int? // days for INTERVAL_DAYS, hours for FEED_GAP_HOURS
+  timezone        String           @default("UTC")
+  nextTriggerAt   DateTime
+  lastTriggeredAt DateTime?
+  enabled         Boolean          @default(true)
+  notifyMom       Boolean          @default(true)
+  notifyDad       Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  child         ChildProfile        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  notifications InAppNotification[]
+
+  @@unique([childId, systemKey])
+  @@index([enabled, nextTriggerAt])
+}
+
+model NotificationPreference {
+  id              String   @id @default(cuid())
+  userEmail       String   @unique
+  parentRole      Parent
+  pushEnabled     Boolean  @default(false)
+  quietHoursStart String   @default("22:00")
+  quietHoursEnd   String   @default("07:00")
+  vaccineLeadDays Int      @default(3)
+  timezone        String   @default("UTC")
+  updatedAt       DateTime @updatedAt
+}
+
+enum NotificationRecipient {
+  MOM
+  DAD
+  BOTH
+}
+
+model InAppNotification {
+  id            String                @id @default(cuid())
+  childId       String
+  recipientRole NotificationRecipient
+  title         String
+  body          String
+  actionUrl     String?
+  category      String
+  isRead        Boolean               @default(false)
+  // Stops the same vaccine alert or feed-gap alert being written twice.
+  dedupeKey     String?               @unique
+  // Snoozed: hidden as read until this time, then the dispatcher sends it again.
+  snoozedUntil  DateTime?
+  reminderId    String?
+  createdAt     DateTime              @default(now())
+
+  child    ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
+  reminder Reminder?    @relation(fields: [reminderId], references: [id], onDelete: SetNull)
+
+  @@index([childId, createdAt])
 }

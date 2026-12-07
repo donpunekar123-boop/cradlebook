@@ -1,14 +1,17 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { toast } from "@/lib/toast";
+
+import { loggedToast } from "@/lib/undo-toast";
 
 import { logMilkFeed, removeMilkFeed } from "@/app/(app)/feeding/actions";
 import { Button } from "@/components/ui/button";
 
 import { BottleLogger } from "./bottle-logger";
 import { Chips, Segmented, useWhen, WhenPicker } from "./shared";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 const SIDES = [
   { value: "BREAST_LEFT", label: "Left" },
@@ -25,7 +28,7 @@ export function QuickFeed({ onDone }: { onDone: () => void }) {
         label="Feed"
         value={mode}
         onChange={setMode}
-        size="lg"
+       
         options={[
           { value: "bottle", label: "Bottle" },
           { value: "nursing", label: "Nursing" },
@@ -40,11 +43,12 @@ function NursingAfter({ onDone }: { onDone: () => void }) {
   const [side, setSide] = useState<(typeof SIDES)[number]["value"] | null>(null);
   const [minutes, setMinutes] = useState("");
   const when = useWhen();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
 
   function save() {
     if (!side) return;
     const m = Number(minutes);
+    onDone(); // close at once; the toast confirms the save
     start(async () => {
       const r = await logMilkFeed({
         timestamp: when.iso(),
@@ -52,8 +56,7 @@ function NursingAfter({ onDone }: { onDone: () => void }) {
         durationMinutes: minutes && Number.isFinite(m) ? Math.round(m) : null,
       });
       if (!r.ok) return void toast.error(r.error);
-      toast("Nursing saved", { action: { label: "Undo", onClick: () => void removeMilkFeed(r.id) } });
-      onDone();
+      loggedToast(`Logged nursing · ${r.by}`, () => removeMilkFeed(r.id));
     });
   }
 

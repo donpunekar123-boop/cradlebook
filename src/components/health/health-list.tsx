@@ -1,19 +1,20 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useActionState, useState } from "react";
+import { toast } from "@/lib/toast";
 
 import { attachFiles, deleteHealthEntry, finishMedication, removeAttachment, type AttachState } from "@/app/(app)/health/actions";
 import { LocalTime } from "@/components/dashboard/local-time";
 import { Attachments } from "@/components/media/attachments";
 import { FilePicker } from "@/components/media/file-picker";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { AdaptiveSheet, AdaptiveSheetDescription, AdaptiveSheetTitle } from "@/components/glass/adaptive-sheet";
 import { keepValues } from "@/lib/keep-values";
 import { tempTone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import type { HealthEntryView } from "./types";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 function Reading({ c }: { c: number }) {
   const tone = tempTone(c);
@@ -44,6 +45,10 @@ function Title({ e }: { e: HealthEntryView }) {
 export function HealthList({ entries }: { entries: HealthEntryView[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = entries.find((e) => e.id === openId) ?? null;
+  // Keep the last entry on screen while the drawer slides away.
+  const [shownId, setShownId] = useState(openId);
+  if (openId && openId !== shownId) setShownId(openId);
+  const shown = entries.find((x) => x.id === shownId) ?? null;
   return (
     <>
       <ol className="divide-y divide-hairline border-t border-hairline">
@@ -62,7 +67,7 @@ export function HealthList({ entries }: { entries: HealthEntryView[] }) {
                 <span className="flex items-baseline justify-between gap-4">
                   <span className="min-w-0">
                     <Title e={e} />
-                    {e.medication?.current && <span className="ml-2 text-label text-sage">Current</span>}
+                    {e.medication?.current && <span className="ml-2 text-label text-sage-foreground dark:text-sage">Current</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-3 text-label text-muted-foreground">
                     {e.attachments.length > 0 && (
@@ -84,11 +89,9 @@ export function HealthList({ entries }: { entries: HealthEntryView[] }) {
         ))}
       </ol>
 
-      <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SheetContent side="right" className="w-full gap-0 border-border bg-background p-0 sm:max-w-md">
-          {open && <EntrySheet key={open.id} e={open} onClose={() => setOpenId(null)} />}
-        </SheetContent>
-      </Sheet>
+      <AdaptiveSheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
+        {shown && <EntrySheet key={shown.id} e={shown} onClose={() => setOpenId(null)} />}
+      </AdaptiveSheet>
     </>
   );
 }
@@ -103,18 +106,18 @@ function EntrySheet({ e, onClose }: { e: HealthEntryView; onClose: () => void })
     }
     return result;
   }, {});
-  const [busy, start] = useTransition();
+  const [busy, start] = useSubmitTransition();
   const [confirming, setConfirming] = useState(false);
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
-      <SheetTitle className="pr-8 font-serif text-title font-normal">
+      <AdaptiveSheetTitle className="pr-8 font-serif text-title font-normal">
         <Title e={e} />
-      </SheetTitle>
-      <SheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
+      </AdaptiveSheetTitle>
+      <AdaptiveSheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
         {e.kind} · <LocalTime iso={e.at} />
         {e.author && ` · ${e.author}`}
-      </SheetDescription>
+      </AdaptiveSheetDescription>
 
       {e.details.length > 0 && (
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-hairline pt-5">
@@ -146,7 +149,7 @@ function EntrySheet({ e, onClose }: { e: HealthEntryView; onClose: () => void })
           busy={busy}
           onRemove={(id) => start(async () => { await removeAttachment(id); toast("File removed"); })}
         />
-        <form key={formKey} onSubmit={keepValues(action)} className={cn("grid gap-3", e.attachments.length > 0 && "mt-4")}>
+        <form key={formKey} onSubmit={keepValues(action, uploading)} className={cn("grid gap-3", e.attachments.length > 0 && "mt-4")}>
           <input type="hidden" name="target" value="health" />
           <input type="hidden" name="id" value={e.id} />
           <FilePicker error={state.error} autoSubmit pending={uploading} />

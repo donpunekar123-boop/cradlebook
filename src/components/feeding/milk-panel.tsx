@@ -1,9 +1,9 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { removeMilkFeed } from "@/app/(app)/feeding/actions";
 import { useUnits } from "@/components/units/units-store";
@@ -15,6 +15,8 @@ import { NursingTimer, type LastSide } from "./nursing-timer";
 import { dayKey, formatSince, formatVolume, mlToDisplay, SectionTitle, Segmented, timeOf, useNow, volumeUnit } from "./shared";
 import { MILK_LABEL, type FeedView } from "./types";
 import { usePronouns } from "@/components/profile/pronouns-context";
+import { Rolling, RollingText } from "@/components/motion/rolling";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export function MilkPanel({ feeds, lastSide }: { feeds: FeedView[]; lastSide: LastSide | null }) {
   const [mode, setMode] = useState<"bottle" | "nursing">("bottle");
@@ -27,7 +29,7 @@ export function MilkPanel({ feeds, lastSide }: { feeds: FeedView[]; lastSide: La
           label="Feed"
           value={mode}
           onChange={setMode}
-          size="lg"
+         
           options={[
             { value: "bottle", label: "Bottle" },
             { value: "nursing", label: "Nursing" },
@@ -70,26 +72,27 @@ function MilkToday({ feeds }: { feeds: FeedView[] }) {
         <p className="text-sm text-muted-foreground tabular-nums sm:hidden" aria-hidden>
           {now ? (
             <>
-              <span className="font-serif text-title text-foreground">{Math.round(fill * 100)}%</span> of {usual}
+              <Rolling value={Math.round(fill * 100)} suffix="%" className="font-serif text-title text-foreground" /> of {usual}
             </>
           ) : null}
         </p>
       </div>
-      <dl className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-hairline py-5">
+      <dl className="grid min-w-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] divide-x divide-hairline py-5">
         <div className="pr-3">
           <dt className="text-label text-muted-foreground">Since last feed</dt>
-          <dd className={cn(stat, "mt-1")} aria-live="off">
+          {/* A long gap ("10 h 35 min") wraps between its units instead of running into Today. */}
+          <dd className={cn(stat, "mt-1 whitespace-normal")} aria-live="off">
             {last && now ? formatSince(now - new Date(last.at).getTime()) : "–"}
           </dd>
         </div>
         <div className="px-3">
           <dt className="text-label text-muted-foreground">Today</dt>
-          <dd className={cn(stat, "mt-1")}>{now ? formatVolume(volume, units) : "–"}</dd>
+          <dd className={cn(stat, "mt-1")}>{now ? <RollingText text={formatVolume(volume, units)} /> : "–"}</dd>
           {nursingMin > 0 && <dd className="text-label text-muted-foreground">+ {nursingMin} min nursing</dd>}
         </div>
         <div className="pl-3">
           <dt className="text-label text-muted-foreground">Feeds today</dt>
-          <dd className={cn(stat, "mt-1")}>{now ? todays.length : "–"}</dd>
+          <dd className={cn(stat, "mt-1")}>{now ? <Rolling value={todays.length} /> : "–"}</dd>
         </div>
       </dl>
     </section>
@@ -187,7 +190,7 @@ function MilkWeek({ feeds }: { feeds: FeedView[] }) {
 function RecentFeeds({ feeds }: { feeds: FeedView[] }) {
   const units = useUnits();
   const [shown, setShown] = useState(8);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const [confirm, setConfirm] = useState<string | null>(null);
   if (!feeds.length) return null;
 
@@ -227,7 +230,7 @@ function RecentFeeds({ feeds }: { feeds: FeedView[] }) {
               }}
               aria-label={confirm === f.id ? "Tap again to delete" : "Delete feed"}
               className={cn(
-                "-mr-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted",
+                "tap relative -mr-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted",
                 confirm === f.id && "text-destructive",
               )}
             >

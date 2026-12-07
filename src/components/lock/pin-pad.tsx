@@ -88,7 +88,7 @@ export function PinPad({
               onClick={() => press(k)}
               aria-label={k === "del" ? "Delete digit" : k}
               className={cn(
-                "flex size-18 items-center justify-center rounded-full font-serif text-[1.75rem] tabular-nums outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex size-18 items-center justify-center rounded-full font-serif text-[1.75rem] tabular-nums outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/80",
                 k === "del" ? "text-muted-foreground hover:bg-muted" : "hover:bg-muted active:bg-secondary",
               )}
             >

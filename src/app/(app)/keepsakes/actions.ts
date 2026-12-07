@@ -19,8 +19,7 @@ import { audioMetaSchema, audioPatchSchema, letterSchema, toothSchema, type Lett
 export type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 async function context() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) throw new Error("No profile yet");
   return { viewer, childId: child.id };
 }

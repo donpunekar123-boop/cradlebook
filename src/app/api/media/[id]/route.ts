@@ -11,17 +11,20 @@ import { readStream, viewKeyFor } from "@/lib/storage";
  *   ?download=1  as an attachment instead of inline
  */
 export async function GET(req: Request, ctx: RouteContext<"/api/media/[id]">) {
-  const viewer = await getViewer();
-  if (!viewer) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
-
   const { id } = await ctx.params;
-  const child = await getChild();
-  const item = child
-    ? await db.mediaItem.findFirst({
-        where: { id, childId: child.id },
-        select: { storageKey: true, thumbnailKey: true, mimeType: true, originalName: true },
-      })
-    : null;
+  // The three lookups run together (one database round trip, not three): a page
+  // of thumbnails makes one of these requests per photo. Nothing is sent unless
+  // the viewer check passes.
+  const [viewer, child, found] = await Promise.all([
+    getViewer(),
+    getChild(),
+    db.mediaItem.findUnique({
+      where: { id },
+      select: { childId: true, storageKey: true, thumbnailKey: true, mimeType: true, originalName: true },
+    }),
+  ]);
+  if (!viewer) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
+  const item = child && found?.childId === child.id ? found : null;
   if (!item) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
   const url = new URL(req.url);

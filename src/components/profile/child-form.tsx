@@ -108,7 +108,7 @@ function Choice({ name, legend, hint, options, value, errors }: { name: string; 
 }
 
 const inputCls =
-  "h-11 rounded-lg border-input bg-surface shadow-none tabular-nums placeholder:text-muted-foreground/60";
+  "h-11 rounded-lg border-input bg-surface shadow-none tabular-nums placeholder:text-muted-foreground";
 
 export function ChildForm({ defaults, submitLabel }: { defaults: ChildFormDefaults; submitLabel: string }) {
   const [state, action, pending] = useActionState<SaveChildState, FormData>(saveChild, {});
@@ -118,7 +118,7 @@ export function ChildForm({ defaults, submitLabel }: { defaults: ChildFormDefaul
   const pro = defaults.pronouns ? pronounsFor(defaults.pronouns) : null;
 
   return (
-    <form onSubmit={keepValues(action)} noValidate>
+    <form onSubmit={keepValues(action, pending)} noValidate>
       <Section title={pro ? cap(pro.them) : "Your child"}>
         <Field label="Name" name="name" errors={e}>
           <Input id="name" name="name" defaultValue={defaults.name} required className={inputCls} {...aria("name")} />

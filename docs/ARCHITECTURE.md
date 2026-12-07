@@ -105,6 +105,21 @@ cradlebook/
 - **ReadinessCheck**: one row per readiness sign for solids (CDC list), ticked with a date.
 - Feeding rows carry `loggedBy` (`MOM` / `DAD`), set from the signed-in parent's role, never the client.
 
+## Speed
+
+- Pages ask the database as few times in a row as possible: the viewer check
+  and the child lookup run together (`Promise.all([requireViewer(), getChild()])`),
+  and `getViewer`, `getChild` and `preferenceOf` are memoised per render with
+  React `cache`, so the layout and the page share one lookup.
+- The browser keeps a visited tab for 30 seconds (`staleTimes.dynamic` in
+  `next.config.ts`), so switching back is instant. Every save revalidates the
+  layout, so your own changes show at once; the other parent's can take up to
+  30 seconds to appear without a reload.
+- `useNow()` returns time rounded to a minute unless asked for seconds, so a
+  list of feed times is not re-rendered every second.
+- `/api/media/[id]` runs its session, child and file lookups together, then
+  answers `304` when the browser already has the file.
+
 ## Privacy rules
 
 Three independent gates, so one mistake can't expose anything:
@@ -288,3 +303,58 @@ cited in the UI.
   `usePronouns()` under the page's `<PronounsProvider>`. General health guidance in
   `src/data` is written neutrally ("your baby") instead.
 - **Sex** selects the WHO girls' or boys' growth standard only.
+## Play
+
+| Route | Methods |
+| --- | --- |
+| `/api/play/sessions` | `GET`, `POST` `{ activityId, enjoyment, whatLitHerUp?, everydayCue?, playedAt? }` |
+| `/api/play/sessions/[id]` | `DELETE` |
+| `/api/play/milestones` | `GET`, `PUT` `{ milestoneCode, status, observedDate?, linkedPhotoId?, linkedAudioId?, notes? }` |
+| `/api/play/toys` | `GET`, `POST` |
+| `/api/play/toys/[id]` | `PATCH`, `DELETE` |
+| `/api/play/toys/rotate` | `POST` `{ out: id[], in: id[] }` (one transaction) |
+
+Models: `PlaySessionLog`, `MilestoneProgress` (one row per milestone code,
+upserted; optional photo or voice keepsake), `ToyItem` (`ON_SHELF` / `IN_STORAGE`,
+`lastRotatedAt` set on every move).
+
+**Data.** `src/data/play-activities.ts` (46 five-minute ideas by age bracket),
+`src/data/milestones.ts` (CDC 2022 checklist items at 2 to 18 months, plus
+Pathways sensory items), `src/data/dev-transitions.ts` and `src/data/dev-sources.ts`
+(every source URL). Today's three ideas come from a hash of the local date, so
+both phones see the same cards; ideas played in the three days before today sort
+last, and one idea per area is chosen first.
+
+## Notifications and reminders
+
+| Route | Methods |
+| --- | --- |
+| `/api/notifications` | `GET` `{ unread, items, upcoming }`, `PATCH` mark all read |
+| `/api/notifications/[id]` | `PATCH` `{ action: read \| done \| snooze, minutes? }` |
+| `/api/notifications/subscribe` | `POST` push subscription, `DELETE` `{ endpoint }` |
+| `/api/notifications/test` | `POST` (503 when VAPID keys are missing) |
+| `/api/notifications/preferences` | `GET`, `PUT` |
+| `/api/reminders` | `GET` (creates built-ins on first read), `POST` |
+| `/api/reminders/[id]` | `PATCH`, `DELETE` (custom only) |
+| `/api/reminders/[id]/occurrence` | `PATCH` `{ action: done \| snooze }` for today's slot |
+| `/api/cron/notifications` | `GET`, `POST` with `Authorization: Bearer $CRON_SECRET` |
+
+Models: `PushSubscription` (per device, keyed by endpoint; removed when the push
+service answers 404 or 410), `Reminder` (`systemKey` marks the six built-ins;
+`nextTriggerAt` is the next slot in UTC), `NotificationPreference` (per parent:
+push on or off, quiet hours, vaccine lead days, time zone), `InAppNotification`
+(the bell; `dedupeKey` is unique so a repeated dispatch never writes twice).
+
+**Dispatcher.** `/api/cron/notifications` is outside the sign-in check in
+`src/proxy.ts` and compares the bearer token in constant time. Each run: creates
+missing built-ins; checks the milk-feed gap (one alert per gap, held until quiet
+hours end); claims each due reminder with a conditional update on
+`nextTriggerAt`, so overlapping runs cannot both send it; skips slots more than
+23 hours stale; writes vaccine alerts per parent from their lead days; and
+re-delivers snoozed notifications. In-app notifications are always written;
+push goes only to parents who turned it on and are outside their quiet hours.
+Time zone maths uses `Intl` only (`src/lib/zoned-time.ts`), checked by
+`npm run test:reminders`.
+
+**Service worker.** `public/sw.js` shows the push and, on tap, focuses an open
+window and navigates it to the notification's same-origin path.

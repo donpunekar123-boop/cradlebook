@@ -6,10 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Wordmark } from "@/components/brand/name-meaning";
+import { BellButton } from "@/components/notifications/notification-center";
 import { NightMoon } from "@/components/visual/moonlight-starfield";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { NAV, isActive } from "./nav-items";
+import { SIDEBAR_GROUPS, isActive } from "./nav-items";
 import { useQuickAdd } from "./quick-add";
 
 const item =
@@ -22,12 +23,15 @@ export function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-hairline px-4 py-6 lg:flex print:hidden">
-      <Link href="/" className="px-3">
-        <span className="flex items-center gap-2">
-          <Wordmark className="text-2xl" />
-          <NightMoon />
-        </span>
-      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link href="/" className="px-3">
+          <span className="flex items-center gap-2">
+            <Wordmark className="text-2xl" />
+            <NightMoon />
+          </span>
+        </Link>
+        <BellButton />
+      </div>
 
       <button
         type="button"
@@ -38,31 +42,33 @@ export function Sidebar() {
         Add
       </button>
 
-      <nav aria-label="Main" className="mt-6">
-        <ul className="grid gap-0.5">
-          {NAV.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(item, active ? "text-foreground" : "text-muted-foreground")}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="sidebar-indicator"
-                      transition={spring.gentle}
-                      className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-foreground"
-                    />
-                  )}
-                  <Icon className="size-[18px]" strokeWidth={1.5} />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label="Main" className="mt-6 grid gap-3">
+        {SIDEBAR_GROUPS.map((group, gi) => (
+          <ul key={gi} className={cn("grid gap-0.5", gi > 0 && "border-t border-hairline pt-3")}>
+            {group.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(item, active ? "text-foreground" : "text-muted-foreground")}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-indicator"
+                        transition={spring.gentle}
+                        className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-foreground"
+                      />
+                    )}
+                    <Icon className="size-[18px]" strokeWidth={1.5} />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
       </nav>
 
       <Link

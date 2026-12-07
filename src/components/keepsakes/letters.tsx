@@ -2,8 +2,8 @@
 
 import { Loader2, PenLine, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { toast } from "@/lib/toast";
 
 import { peekLetter, removeLetter, writeLetter } from "@/app/(app)/keepsakes/actions";
 import { Segmented } from "@/components/feeding/shared";
@@ -14,6 +14,7 @@ import { Asset3D } from "@/components/visual/asset-3d";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { usePronouns } from "@/components/profile/pronouns-context";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export type LetterView = {
   id: string;
@@ -69,7 +70,7 @@ function SealedCard({ l }: { l: LetterView }) {
   const reduce = useReducedMotion();
   const [body, setBody] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
 
   const peek = () => {
     if (!confirm) return setConfirm(true);
@@ -131,7 +132,7 @@ function SealedCard({ l }: { l: LetterView }) {
 function OpenCard({ l }: { l: LetterView }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const long = (l.body?.length ?? 0) > 280;
   return (
     <li className="flex flex-col rounded-2xl border border-hairline bg-surface p-5">
@@ -185,7 +186,7 @@ function Composer({ open, onClose, dob, today, name }: { open: boolean; onClose:
   const [preset, setPreset] = useState<Preset>("18");
   const [custom, setCustom] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
 
   // Only birthdays still ahead are offered.
   const presets = (["1", "5", "18"] as const).filter((n) => birthday(dob, Number(n)) > today);
@@ -218,7 +219,7 @@ function Composer({ open, onClose, dob, today, name }: { open: boolean; onClose:
             placeholder={`Dear ${name}`}
             aria-label="Title"
             maxLength={120}
-            className="w-full bg-transparent font-serif text-headline outline-none placeholder:text-muted-foreground/60"
+            className="w-full bg-transparent font-serif text-headline outline-none placeholder:text-muted-foreground"
           />
           <textarea
             value={body}
@@ -226,7 +227,7 @@ function Composer({ open, onClose, dob, today, name }: { open: boolean; onClose:
             placeholder="Tonight you..."
             aria-label="Letter"
             maxLength={20000}
-            className="min-h-[40dvh] w-full resize-none bg-transparent text-[1.0625rem] leading-8 outline-none placeholder:text-muted-foreground/60"
+            className="min-h-[40dvh] w-full resize-none bg-transparent text-[1.0625rem] leading-8 outline-none placeholder:text-muted-foreground"
           />
 
           <div className="grid gap-4 border-t border-hairline pt-5">

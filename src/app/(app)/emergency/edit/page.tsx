@@ -12,8 +12,7 @@ import { PronounsProvider } from "@/components/profile/pronouns-context";
 export const metadata = { title: "Edit emergency card" };
 
 async function Editor() {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const allergies = await db.allergy.findMany({ where: { childId: child.id }, orderBy: { createdAt: "asc" } });
   const v = (s: string | null) => s ?? undefined;
@@ -44,10 +43,7 @@ export default function EditEmergencyPage() {
   return (
     <div className="max-w-2xl">
       <header className="flex h-14 items-center">
-        <Link
-          href="/emergency"
-          className="-ml-2 flex items-center gap-1 rounded-full py-2 pr-3 pl-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
+        <Link href="/emergency" className="-ml-2 flex items-center gap-1 min-h-11 rounded-full pr-3 pl-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <ChevronLeft className="size-5" strokeWidth={1.5} />
           Emergency card
         </Link>

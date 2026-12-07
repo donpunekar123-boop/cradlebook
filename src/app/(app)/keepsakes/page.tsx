@@ -31,8 +31,7 @@ function opensIn(from: Date, to: Date) {
 }
 
 async function Keepsakes({ searchParams }: { searchParams: PageProps<"/keepsakes">["searchParams"] }) {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) return <Empty>Add your child’s profile first</Empty>;
   const pro = pronounsFor(child.pronouns);
   const sp = await searchParams;

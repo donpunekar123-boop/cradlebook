@@ -9,8 +9,7 @@ import { deleteMedia, saveUploads, uploadsFrom } from "@/lib/uploads";
 export type AttachState = { ok?: boolean; error?: string; message?: string };
 
 async function context() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) throw new Error("No profile yet");
   return { viewer, child };
 }

@@ -40,7 +40,7 @@ export function GuidePanel({ initialStage, beforeSolids }: { initialStage: Stage
           label="Age"
           value={stageKey}
           onChange={setStage}
-          size="lg"
+         
           options={STAGES.map((s) => ({ value: s.key, label: s.label }))}
         />
         {beforeSolids && <p className="mt-3 text-label text-muted-foreground">Solids usually start at about 6 months.</p>}

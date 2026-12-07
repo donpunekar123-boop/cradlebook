@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SegmentedLinks } from "@/components/feeding/shared";
 import { Suspense } from "react";
 
 import { Gallery, UploadPhotos, type PhotoView } from "@/components/photos/gallery";
@@ -10,7 +11,6 @@ import { parentLabelFor } from "@/lib/allowlist";
 import { db } from "@/lib/db";
 import { ageAt, formatDay } from "@/lib/format";
 import { getChild, requireViewer } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { pronounsFor } from "@/lib/pronouns";
 
 export const metadata = { title: "Photos" };
@@ -23,8 +23,7 @@ const FILTERS = [
 ] as const;
 
 async function Photos({ searchParams }: { searchParams: PageProps<"/photos">["searchParams"] }) {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) return <Empty>Add your child’s profile first</Empty>;
   const pro = pronounsFor(child.pronouns);
   const sp = await searchParams;
@@ -79,29 +78,17 @@ async function Photos({ searchParams }: { searchParams: PageProps<"/photos">["se
 
   return (
     <>
-      <nav aria-label="Filter" className="-mx-5 mb-8 flex items-center justify-between gap-4 px-5 sm:mx-0 sm:px-0">
-        <ul className="flex gap-1">
-          {FILTERS.map((f) => {
-            const active = (favourites ? "favourites" : "all") === f.key;
-            return (
-              <li key={f.key}>
-                <Link
-                  href={f.key === "all" ? "/photos" : "/photos?show=favourites"}
-                  aria-current={active ? "page" : undefined}
-                  scroll={false}
-                  className={cn(
-                    "block rounded-full px-3.5 py-1.5 text-label font-medium transition-colors",
-                    active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {f.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        <span className="text-label text-muted-foreground">{total === 1 ? "1 photo" : `${total} photos`}</span>
-      </nav>
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <SegmentedLinks
+          label="Filter"
+          options={FILTERS.map((f) => ({
+            href: f.key === "all" ? "/photos" : "/photos?show=favourites",
+            label: f.label,
+            active: (favourites ? "favourites" : "all") === f.key,
+          }))}
+        />
+        <span className="shrink-0 text-label text-muted-foreground">{total === 1 ? "1 photo" : `${total} photos`}</span>
+      </div>
 
       {photos.length === 0 ? (
         <Empty>{favourites ? "No favourites yet" : "No photos yet"}</Empty>

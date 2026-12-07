@@ -13,14 +13,14 @@ import { ageLabel, doseState, getSchedule, utcToday } from "@/lib/vaccines";
 
 import { setUpSchedule } from "./actions";
 import { cap, pronounsFor } from "@/lib/pronouns";
+import { Rolling } from "@/components/motion/rolling";
 
 export const metadata = { title: "Vaccines" };
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 async function Schedule() {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const pro = pronounsFor(child.pronouns);
   const schedule = getSchedule(child.vaccineSchedule);
@@ -105,7 +105,13 @@ async function Schedule() {
         <div>
           <dt className="text-label text-muted-foreground">Recorded</dt>
           <dd className="mt-1 tabular-nums">
-            {given} of {views.length}
+            <Rolling value={given} /> of {views.length}
+            {views.length > 0 && (
+              <span className="text-muted-foreground">
+                {" · "}
+                <Rolling value={Math.round((given / views.length) * 100)} suffix="%" />
+              </span>
+            )}
           </dd>
         </div>
         {overdue > 0 && (
@@ -121,7 +127,7 @@ async function Schedule() {
       {schedule && (
         <p className="mt-14 border-t border-hairline pt-5 text-label text-muted-foreground">
           {schedule.title}, {schedule.asOf}. {schedule.note}{" "}
-          <Link href="/onboarding" className="underline underline-offset-4 hover:text-foreground">
+          <Link href="/onboarding" className="tap-y relative underline underline-offset-4 hover:text-foreground">
             Change schedule
           </Link>
         </p>

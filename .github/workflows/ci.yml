@@ -42,5 +42,6 @@ jobs:
       - run: npm run test:who
       - run: npm run test:vaccines
       - run: npm run test:allowlist
+      - run: npm run test:reminders
       - run: npx prisma migrate deploy
       - run: npm run build

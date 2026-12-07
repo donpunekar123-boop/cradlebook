@@ -13,8 +13,11 @@ import {
 
 const { auth } = NextAuth(authConfig);
 
-/** The only routes reachable without an allowed session. */
-const isPublic = (p: string) => p === "/login" || p.startsWith("/api/auth/");
+/**
+ * The only routes reachable without an allowed session. /api/cron/ checks its
+ * own CRON_SECRET bearer token instead and returns no private data.
+ */
+const isPublic = (p: string) => p === "/login" || p.startsWith("/api/auth/") || p.startsWith("/api/cron/");
 /** Reachable while signed in but PIN-locked. */
 const isLockExempt = (p: string) => p === "/lock" || p.startsWith("/api/auth/");
 

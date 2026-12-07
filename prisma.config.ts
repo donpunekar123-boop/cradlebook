@@ -9,6 +9,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations prefer a direct (non-pooled) connection. Vercel sets POSTGRES_URL_NON_POOLING.
+    url: process.env["DATABASE_URL"] || process.env["POSTGRES_URL_NON_POOLING"] || process.env["POSTGRES_URL"],
   },
 });

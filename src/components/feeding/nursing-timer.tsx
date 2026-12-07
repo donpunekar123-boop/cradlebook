@@ -1,14 +1,16 @@
 "use client";
 
 import { Loader2, Pause, Play } from "lucide-react";
-import { useState, useSyncExternalStore, useTransition } from "react";
-import { toast } from "sonner";
+import { useState, useSyncExternalStore } from "react";
+import { toast } from "@/lib/toast";
 
 import { logMilkFeed, removeMilkFeed } from "@/app/(app)/feeding/actions";
 import { Button } from "@/components/ui/button";
+import { loggedToast } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 
 import { useNow } from "./shared";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 type Side = "LEFT" | "RIGHT";
 
@@ -114,8 +116,8 @@ export function NursingTimer({ lastSide: fromRecord }: { lastSide: LastSide | nu
   const lastSide = [fromRecord, fromDevice]
     .filter((x): x is LastSide => Boolean(x))
     .sort((a, b) => b.at.localeCompare(a.at))[0]?.side ?? null;
-  const now = useNow() ?? 0;
-  const [pending, start] = useTransition();
+  const now = useNow(session ? 1000 : 60_000) ?? 0; // seconds only while a timer runs
+  const [pending, start] = useSubmitTransition();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   function finish() {
@@ -129,9 +131,7 @@ export function NursingTimer({ lastSide: fromRecord }: { lastSide: LastSide | nu
         localStorage.setItem(LAST_KEY, JSON.stringify({ side: ended, at: new Date().toISOString() }));
       } catch {}
       write(null);
-      toast(`Nursing saved, ${minutes} min`, {
-        action: { label: "Undo", onClick: () => void removeMilkFeed(r.id) },
-      });
+      loggedToast(`Logged ${minutes} min nursing · ${r.by}`, () => removeMilkFeed(r.id));
     });
   }
 
