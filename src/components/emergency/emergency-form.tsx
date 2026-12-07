@@ -2,10 +2,11 @@
 
 import { Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition, type ReactNode } from "react";
-import { toast } from "sonner";
+import { useActionState, useState, type ReactNode } from "react";
+import { toast } from "@/lib/toast";
 
 import { addAllergy, removeAllergy, saveEmergency, type FormState } from "@/app/(app)/emergency/actions";
+import { Segmented } from "@/components/feeding/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +15,9 @@ import { keepValues } from "@/lib/keep-values";
 import { cn } from "@/lib/utils";
 import { usePronouns } from "@/components/profile/pronouns-context";
 import { cap } from "@/lib/pronouns";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
-const inputCls = "h-11 rounded-lg border-input bg-surface shadow-none tabular-nums placeholder:text-muted-foreground/60";
+const inputCls = "h-11 rounded-lg border-input bg-surface shadow-none tabular-nums placeholder:text-muted-foreground";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -72,7 +74,7 @@ export function EmergencyForm({ defaults }: { defaults: EmergencyDefaults }) {
   );
 
   return (
-    <form onSubmit={keepValues(action)} noValidate>
+    <form onSubmit={keepValues(action, pending)} noValidate>
       <Section title="Parents">
         <Field label="Mom's phone" name="motherPhone" errors={e}>{input("motherPhone", { type: "tel", autoComplete: "off" })}</Field>
         <Field label="Dad's phone" name="fatherPhone" errors={e}>{input("fatherPhone", { type: "tel", autoComplete: "off" })}</Field>
@@ -96,7 +98,7 @@ export function EmergencyForm({ defaults }: { defaults: EmergencyDefaults }) {
             rows={4}
             defaultValue={defaults.emergencyNotes ?? ""}
             placeholder="Settles best when held upright. Febrile seizure once, in March."
-            className="rounded-lg border-input bg-surface shadow-none placeholder:text-muted-foreground/60"
+            className="rounded-lg border-input bg-surface shadow-none placeholder:text-muted-foreground"
           />
         </Field>
       </Section>
@@ -131,7 +133,7 @@ export function AllergyEditor({ allergies }: { allergies: { id: string; allergen
     }
     return r;
   }, {});
-  const [busy, start] = useTransition();
+  const [busy, start] = useSubmitTransition();
 
   return (
     <section className="border-t border-hairline py-8">
@@ -161,7 +163,7 @@ export function AllergyEditor({ allergies }: { allergies: { id: string; allergen
           ))}
         </ul>
       )}
-      <form key={formKey} onSubmit={keepValues(action)} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+      <form key={formKey} onSubmit={keepValues(action, pending)} noValidate className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
         <Field label="Allergic to" name="allergen" errors={state.errors}>
           <Input id="allergen" name="allergen" placeholder="Peanuts" className={inputCls} />
         </Field>
@@ -170,14 +172,7 @@ export function AllergyEditor({ allergies }: { allergies: { id: string; allergen
         </Field>
         <div className="grid gap-2">
           <span className="text-label font-medium">Severity</span>
-          <div role="radiogroup" aria-label="Severity" className="flex h-11 items-center rounded-full bg-muted p-1">
-            {SEVERITIES.map((s) => (
-              <label key={s.value} className="cursor-pointer rounded-full px-3 py-1.5 text-label font-medium text-muted-foreground has-checked:bg-surface has-checked:text-foreground has-checked:shadow-xs">
-                <input type="radio" name="severity" value={s.value} defaultChecked={s.value === "MILD"} className="sr-only" />
-                {s.label}
-              </label>
-            ))}
-          </div>
+          <SeverityPicker />
         </div>
         <Button type="submit" variant="outline" disabled={pending} className="h-10 w-fit rounded-full px-5 sm:col-span-3">
           {pending && <Loader2 className="animate-spin" strokeWidth={1.5} />}
@@ -185,5 +180,16 @@ export function AllergyEditor({ allergies }: { allergies: { id: string; allergen
         </Button>
       </form>
     </section>
+  );
+}
+
+/** Severity for a new allergy: the shared pills, posted with the form. Re-mounts with the form, so it resets to Mild. */
+function SeverityPicker() {
+  const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]["value"]>("MILD");
+  return (
+    <>
+      <input type="hidden" name="severity" value={severity} />
+      <Segmented label="Severity" value={severity} onChange={setSeverity} options={SEVERITIES} />
+    </>
   );
 }

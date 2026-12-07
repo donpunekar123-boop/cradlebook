@@ -10,6 +10,8 @@ export const spring = {
   snappy: { type: "spring", stiffness: 520, damping: 44, mass: 0.7 },
   /** layout changes, sheets, dialogs, shared-element photos */
   gentle: { type: "spring", stiffness: 260, damping: 34, mass: 0.9 },
+  /** iOS-style press and the sliding glass pill: a quick spring with a little life in it */
+  press: { type: "spring", stiffness: 500, damping: 30 },
   /** content arriving on screen */
   calm: { type: "spring", stiffness: 120, damping: 26, mass: 1 },
 } satisfies Record<string, Transition>;

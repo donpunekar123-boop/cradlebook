@@ -1,5 +1,5 @@
+import { PronounsProvider } from "@/components/profile/pronouns-context";
 import { format } from "date-fns";
-import { BriefcaseMedical, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -27,6 +27,12 @@ import { getChild, requireViewer } from "@/lib/session";
 import { bloodGroupLabel } from "@/lib/validation/child";
 import { cap, pronounsFor } from "@/lib/pronouns";
 import { BRAND } from "@/lib/brand";
+import { RollingText } from "@/components/motion/rolling";
+import { TodayGlass } from "@/components/home/today-glass";
+import { AddButton } from "@/components/shell/quick-add";
+import { BellButton } from "@/components/notifications/notification-center";
+import { HomePlay } from "@/components/play/home-play";
+import { listPlaySessions, recentlyPlayedIds } from "@/lib/play";
 
 function Section({
   title,
@@ -38,13 +44,13 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Reveal as="section" className="border-t border-hairline pt-6">
+    <Reveal as="section" className="min-w-0 border-t border-hairline pt-6">
       <div className="mb-5 flex items-baseline justify-between">
         <h2 className="font-serif text-title">{title}</h2>
         {href && (
           <Link
             href={href}
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="tap relative text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             See all
           </Link>
@@ -56,18 +62,29 @@ function Section({
 }
 
 async function Home() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const pro = pronounsFor(child.pronouns);
 
   const dob = child.dateOfBirth.toISOString().slice(0, 10);
   const name = child.nickname || child.name;
-  const [{ growth, health, milestones, openDoses, portrait }, units, feedRows] = await Promise.all([
+  const [{ growth, health, milestones, openDoses, portrait }, units, feedRows, playRows, recentPlay] = await Promise.all([
     getDashboard(child.id, child.avatarMediaId),
     getUnits(viewer.id),
     homeMilkFeeds(child.id),
+    listPlaySessions(child.id, 12),
+    recentlyPlayedIds(child.id),
   ]);
+  const playSessions = playRows.map((s) => ({
+    id: s.id,
+    activityId: s.activityId,
+    at: s.playedAt.toISOString(),
+    enjoyment: s.enjoyment,
+    whatLitHerUp: s.whatLitHerUp,
+    everydayCue: s.everydayCue,
+    by: s.loggedBy === "MOM" ? ("Mom" as const) : ("Dad" as const),
+  }));
+  const me = viewer.role === "mother" ? ("Mom" as const) : ("Dad" as const);
   const feeds = feedRows.map((f) => ({
     id: f.id,
     at: f.timestamp.toISOString(),
@@ -137,9 +154,15 @@ async function Home() {
         {/* Twilight wash: a soft, low-opacity glow behind the hero only. */}
         <div aria-hidden className="twilight pointer-events-none absolute -inset-x-4 top-[40%] -bottom-12 -z-10 sm:-inset-x-8 lg:-top-6 print:hidden" />
         <Reveal className="lg:col-span-7">
-          <Portrait src={portrait ? `/api/media/${portrait}?view=1` : null} alt={`Photo of ${name}`} name={name} />
+          <Portrait
+            src={portrait ? `/api/media/${portrait.id}?view=1` : null}
+            ratio={portrait?.width && portrait.height ? portrait.width / portrait.height : null}
+            alt={`Photo of ${name}`}
+            name={name}
+            overlay={<TodayGlass feeds={feeds} />}
+          />
         </Reveal>
-        <Reveal delay={0.12} className="lg:col-span-5 lg:pb-2">
+        <Reveal delay={0.12} className="relative -mt-10 lg:col-span-5 lg:mt-0 lg:pb-2">
           <AgeHero
             dob={dob}
             name={name}
@@ -169,12 +192,18 @@ async function Home() {
           <LastFeed feeds={feeds} />
         </Section>
 
+        <Section title="Today’s 5-min play" href="/play">
+          <PronounsProvider value={child.pronouns}>
+            <HomePlay dob={dob} recent={recentPlay} sessions={playSessions} me={me} />
+          </PronounsProvider>
+        </Section>
+
         <Section title="Growth" href={latestRecord ? "/growth" : undefined}>
           {latestWeighed && latest ? (
             <div className="grid gap-1">
               <div className="flex items-end justify-between gap-6">
                 <p className="font-serif text-headline tabular-nums">
-                  {formatWeight(latest.kg, units)}
+                  <RollingText text={formatWeight(latest.kg, units)} />
                 </p>
                 <div className="w-32 sm:w-40">
                   <Sparkline
@@ -342,21 +371,9 @@ export default function HomePage() {
           <Wordmark className="text-2xl" />
           <NightMoon />
         </span>
-        <div className="-mr-2 flex">
-          <Link
-            href="/emergency"
-            aria-label="Emergency card"
-            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <BriefcaseMedical className="size-5" strokeWidth={1.5} />
-          </Link>
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Settings2 className="size-5" strokeWidth={1.5} />
-          </Link>
+        <div className="flex items-center gap-2">
+          <BellButton />
+          <AddButton />
         </div>
       </header>
       <Suspense

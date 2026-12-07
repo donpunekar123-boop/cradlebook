@@ -21,8 +21,7 @@ export const metadata = { title: "Growth" };
 const DAY_MS = 86_400_000;
 
 async function Growth() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const pro = pronounsFor(child.pronouns);
   const [rows, units] = await Promise.all([
@@ -52,7 +51,7 @@ async function Growth() {
     const z = zScore(child.sex, ind, Math.round((at.getTime() - dob.getTime()) / DAY_MS), v);
     return z == null ? null : percentileLabel(z);
   };
-  const dash = <span className="text-muted-foreground/50">—</span>;
+  const dash = <span className="text-muted-foreground" aria-label="Not measured">—</span>;
   const Cell = ({ text, p, className = "" }: { text: string | null; p: string | null; className?: string }) => (
     <td className={`py-3.5 text-right align-top ${className}`}>
       {text ?? dash}

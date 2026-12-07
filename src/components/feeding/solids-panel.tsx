@@ -3,9 +3,11 @@
 import { Check, ChevronDown, Loader2, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { logSolidMeal, markReadiness, removeSolidMeal } from "@/app/(app)/feeding/actions";
+import { AdaptiveSheet, AdaptiveSheetDescription, AdaptiveSheetTitle } from "@/components/glass/adaptive-sheet";
+import { Rolling } from "@/components/motion/rolling";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -19,6 +21,7 @@ import {
   type ReadinessSignKey,
 } from "@/data/feeding-guide";
 import { spring } from "@/lib/motion";
+import { loggedToast } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 import { FOOD_CATEGORIES } from "@/lib/validation/feeding";
 
@@ -35,6 +38,7 @@ import {
 } from "./types";
 import { usePronouns } from "@/components/profile/pronouns-context";
 import { cap } from "@/lib/pronouns";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export function SolidsPanel({
   meals,
@@ -178,7 +182,7 @@ function MealLogger({ meals }: { meals: MealView[] }) {
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Draft>(EMPTY);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const when = useWhen();
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
@@ -235,9 +239,7 @@ function MealLogger({ meals }: { meals: MealView[] }) {
         notes: d.notes,
       });
       if (!r.ok) return setError(r.error);
-      toast(isNew ? `${d.foodName.trim()}, a first taste` : `${d.foodName.trim()} saved`, {
-        action: { label: "Undo", onClick: () => void removeSolidMeal(r.id) },
-      });
+      loggedToast(`${isNew ? `${d.foodName.trim()}, a first taste` : `Logged ${d.foodName.trim()}`} · ${r.by}`, () => removeSolidMeal(r.id));
       setD(EMPTY);
       when.reset();
       setOpen(false);
@@ -247,21 +249,20 @@ function MealLogger({ meals }: { meals: MealView[] }) {
   const label = "mb-2 block text-label font-medium";
   return (
     <section aria-labelledby="log-meal">
-      {!open ? (
-        <Button type="button" onClick={() => setOpen(true)} className="h-12 w-full rounded-full text-[0.9375rem]">
-          Log a meal
-        </Button>
-      ) : (
-        <div className="grid gap-6">
-          <SectionTitle
-            aside={
-              <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">
-                Cancel
-              </button>
-            }
-          >
-            <span id="log-meal">Log a meal</span>
-          </SectionTitle>
+      <Button type="button" onClick={() => setOpen(true)} className="h-12 w-full rounded-full text-[0.9375rem]">
+        Log a meal
+      </Button>
+      <AdaptiveSheet open={open} onOpenChange={setOpen} tall>
+        <div className="grid gap-6 px-5 pt-4 pb-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <AdaptiveSheetTitle id="log-meal" className="font-serif text-title font-normal">
+              Log a meal
+            </AdaptiveSheetTitle>
+            <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">
+              Cancel
+            </button>
+          </div>
+          <AdaptiveSheetDescription className="sr-only">What {pro.they} ate, how much and how {pro.they} liked it</AdaptiveSheetDescription>
 
           <div>
             <label htmlFor="meal-food" className={label}>
@@ -379,7 +380,7 @@ function MealLogger({ meals }: { meals: MealView[] }) {
             Save meal
           </Button>
         </div>
-      )}
+      </AdaptiveSheet>
     </section>
   );
 }
@@ -395,7 +396,7 @@ function FirstFoods({ meals }: { meals: MealView[] }) {
       <SectionTitle
         aside={
           <span className="font-serif text-title tabular-nums">
-            {n}
+            <Rolling value={n} />
             <span className="text-muted-foreground"> / {FIRST_FOODS_GOAL}</span>
           </span>
         }
@@ -453,7 +454,7 @@ function Allergens({ meals }: { meals: MealView[] }) {
 
 function RecentMeals({ meals }: { meals: MealView[] }) {
   const [shown, setShown] = useState(8);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const [confirm, setConfirm] = useState<string | null>(null);
   if (!meals.length) return null;
 
@@ -495,7 +496,7 @@ function RecentMeals({ meals }: { meals: MealView[] }) {
               }}
               aria-label={confirm === m.id ? "Tap again to delete" : "Delete meal"}
               className={cn(
-                "-mt-1.5 -mr-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted",
+                "tap relative -mt-1.5 -mr-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted",
                 confirm === m.id && "text-destructive",
               )}
             >

@@ -26,8 +26,7 @@ const doseSchema = z.object({
 
 /** Every action re-checks the viewer and that the dose belongs to her. */
 async function ownDose(id: string) {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) throw new Error("No profile yet");
   const dose = await db.vaccineRecord.findFirst({ where: { id, childId: child.id }, select: { id: true } });
   if (!dose) throw new Error("Dose not found");
@@ -37,8 +36,7 @@ async function ownDose(id: string) {
 const done = () => revalidatePath("/", "layout");
 
 export async function setUpSchedule() {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) return;
   await syncVaccineSchedule(child);
   done();
@@ -88,8 +86,7 @@ export async function resetDose(id: string) {
 
 /** "Given on time": marks a visit's open doses given on their due dates. */
 export async function markVisitGiven(ids: string[]) {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child || !Array.isArray(ids) || ids.length > 20) return;
   const doses = await db.vaccineRecord.findMany({
     where: { id: { in: ids }, childId: child.id, status: "UPCOMING", dueDate: { lte: new Date() } },

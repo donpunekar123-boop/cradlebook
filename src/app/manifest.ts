@@ -23,6 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Feeding", url: "/feeding", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Play", url: "/play", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Emergency card", url: "/emergency", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Vaccines", url: "/vaccines", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Photos", url: "/photos", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

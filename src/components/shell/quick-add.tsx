@@ -10,10 +10,9 @@ import {
   useEffect,
   useMemo,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import {
   addHealthNote,
@@ -24,14 +23,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { QuickFeed } from "@/components/feeding/quick-feed";
+import { AdaptiveSheet, AdaptiveSheetDescription, AdaptiveSheetTitle } from "@/components/glass/adaptive-sheet";
 import { FilePicker } from "@/components/media/file-picker";
 import { useUnits } from "@/components/units/units-store";
 import { keepValues } from "@/lib/keep-values";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/feeding/shared";
 
 export type EntryKind = "feed" | "measurement" | "health" | "milestone";
 
@@ -46,13 +46,25 @@ type Ctx = { open: (kind?: EntryKind) => void };
 const QuickAddContext = createContext<Ctx>({ open: () => {} });
 export const useQuickAdd = () => useContext(QuickAddContext);
 
-const subscribeWide = (cb: () => void) => {
-  const mq = window.matchMedia("(min-width: 1024px)");
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
-const useIsWide = () =>
-  useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
+/**
+ * The phone's Add button: a tinted glass circle in the top bar of each screen,
+ * where iOS puts Add, so it never covers the page. The desktop uses the sidebar.
+ */
+export function AddButton({ className }: { className?: string }) {
+  const { open } = useQuickAdd();
+  return (
+    <motion.button
+      type="button"
+      aria-label="Add"
+      onClick={() => open()}
+      whileTap={{ scale: 0.9 }}
+      transition={spring.press}
+      className={cn("fab-glass flex size-11 shrink-0 items-center justify-center rounded-full text-primary-foreground lg:hidden print:hidden", className)}
+    >
+      <Plus className="size-5" strokeWidth={1.75} />
+    </motion.button>
+  );
+}
 
 const today = () => {
   const d = new Date();
@@ -67,7 +79,6 @@ const nowLocal = () => {
 export function QuickAddProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [kind, setKind] = useState<EntryKind | null>(null);
-  const wide = useIsWide();
 
   const open = useCallback((k?: EntryKind) => {
     setKind(k ?? null);
@@ -80,44 +91,25 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     <QuickAddContext.Provider value={value}>
       {children}
 
-      {/* Phone FAB, sits above the bottom navigation. */}
-      <motion.button
-        type="button"
-        aria-label="Add"
-        onClick={() => open()}
-        whileTap={{ scale: 0.96 }}
-        transition={spring.snappy}
-        className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lift lg:hidden print:hidden"
-      >
-        <Plus className="size-6" strokeWidth={1.5} />
-      </motion.button>
-
-      <Sheet open={isOpen} onOpenChange={setOpen}>
-        <SheetContent
-          side={wide ? "right" : "bottom"}
-          className={cn(
-            "gap-0 border-border bg-background p-0",
-            wide ? "w-full sm:max-w-md" : "max-h-[92dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]",
-          )}
-        >
+      <AdaptiveSheet open={isOpen} onOpenChange={setOpen}>
           <div className="flex items-center gap-2 px-5 pt-5 pb-2">
             {kind && (
               <button
                 type="button"
                 onClick={() => setKind(null)}
                 aria-label="Back"
-                className="-ml-2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                className="tap relative -ml-2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
               >
                 <ChevronLeft className="size-5" strokeWidth={1.5} />
               </button>
             )}
-            <SheetTitle className="font-serif text-title font-normal">
+            <AdaptiveSheetTitle className="font-serif text-title font-normal">
               {kind ? KINDS.find((k) => k.kind === kind)!.label : "Add"}
-            </SheetTitle>
-            <SheetDescription className="sr-only">Add a journal entry</SheetDescription>
+            </AdaptiveSheetTitle>
+            <AdaptiveSheetDescription className="sr-only">Add a journal entry</AdaptiveSheetDescription>
           </div>
 
-          <div className="overflow-y-auto px-5 pb-6">
+          <div className="px-5 pb-6">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={kind ?? "menu"}
@@ -152,8 +144,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
               </motion.div>
             </AnimatePresence>
           </div>
-        </SheetContent>
-      </Sheet>
+      </AdaptiveSheet>
     </QuickAddContext.Provider>
   );
 }
@@ -214,7 +205,7 @@ function MeasurementForm({ onDone }: { onDone: () => void }) {
   const { state, formAction, pending } = useEntry(addMeasurement, onDone);
   const units = useUnits();
   return (
-    <form onSubmit={keepValues(formAction)} noValidate className="grid gap-5 pt-2">
+    <form onSubmit={keepValues(formAction, pending)} noValidate className="grid gap-5 pt-2">
       <Field label="Date" name="measuredAt" state={state}>
         <Input id="qa-measuredAt" name="measuredAt" type="date" max={today()} defaultValue={today()} className={inputCls} />
       </Field>
@@ -276,26 +267,10 @@ function HealthForm({ onDone }: { onDone: () => void }) {
   const [type, setType] = useState<(typeof HEALTH_TYPES)[number]["value"]>("NOTE");
   const isTemp = type === "TEMPERATURE";
   return (
-    <form onSubmit={keepValues(formAction)} noValidate className="grid gap-5 pt-2">
+    <form onSubmit={keepValues(formAction, pending)} noValidate className="grid gap-5 pt-2">
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="tzOffset" value={new Date().getTimezoneOffset()} />
-      <div role="radiogroup" aria-label="Kind" className="flex rounded-full bg-muted p-1">
-        {HEALTH_TYPES.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="radio"
-            aria-checked={type === t.value}
-            onClick={() => setType(t.value)}
-            className="relative flex-1 rounded-full py-1.5 text-label font-medium text-muted-foreground transition-colors aria-checked:text-foreground"
-          >
-            {type === t.value && (
-              <motion.span layoutId="health-kind" transition={spring.snappy} className="absolute inset-0 rounded-full bg-surface shadow-xs" />
-            )}
-            <span className="relative">{t.label}</span>
-          </button>
-        ))}
-      </div>
+      <Segmented label="Kind" value={type} onChange={setType} options={HEALTH_TYPES} />
       <Field label="When" name="occurredAt" state={state}>
         <Input id="qa-occurredAt" name="occurredAt" type="datetime-local" defaultValue={nowLocal()} className={inputCls} />
       </Field>
@@ -357,7 +332,7 @@ function HealthForm({ onDone }: { onDone: () => void }) {
 function MilestoneForm({ onDone }: { onDone: () => void }) {
   const { state, formAction, pending } = useEntry(addMilestone, onDone);
   return (
-    <form onSubmit={keepValues(formAction)} noValidate className="grid gap-5 pt-2">
+    <form onSubmit={keepValues(formAction, pending)} noValidate className="grid gap-5 pt-2">
       <Field label="What happened" name="title" state={state}>
         <Input id="qa-title" name="title" placeholder="First steps" className={inputCls} autoFocus />
       </Field>

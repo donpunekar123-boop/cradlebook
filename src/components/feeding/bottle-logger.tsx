@@ -1,16 +1,19 @@
 "use client";
 
 import { Loader2, Minus, Plus } from "lucide-react";
-import { useState, useSyncExternalStore, useTransition } from "react";
-import { toast } from "sonner";
+import { useState, useSyncExternalStore } from "react";
+import { toast } from "@/lib/toast";
 
 import { logMilkFeed, removeMilkFeed } from "@/app/(app)/feeding/actions";
+import { TactileButton } from "@/components/glass/tactile";
 import { Button } from "@/components/ui/button";
 import { useUnits } from "@/components/units/units-store";
 import { BOTTLE_PRESETS_ML, BOTTLE_PRESETS_OZ } from "@/data/feeding-guide";
+import { loggedToast } from "@/lib/undo-toast";
 import { cn } from "@/lib/utils";
 
-import { displayToMl, Segmented, useWhen, volumeUnit, WhenPicker } from "./shared";
+import { displayToMl, roving, Segmented, useWhen, volumeUnit, WhenPicker } from "./shared";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 const KINDS = [
   { value: "BOTTLE_BREASTMILK", label: "Breast milk" },
@@ -43,7 +46,7 @@ export function BottleLogger({ onDone, idPrefix = "bottle" }: { onDone?: () => v
   const [chosen, setKindState] = useState<Kind | null>(null);
   const kind = chosen ?? stored;
   const when = useWhen();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const unit = volumeUnit(units);
 
   const setKind = (k: Kind) => {
@@ -57,6 +60,9 @@ export function BottleLogger({ onDone, idPrefix = "bottle" }: { onDone?: () => v
 
   function save() {
     if (!amount) return;
+    // In the add sheet, close at once: the save finishes behind it and the
+    // toast confirms it (or says what went wrong).
+    onDone?.();
     start(async () => {
       const r = await logMilkFeed({
         timestamp: when.iso(),
@@ -64,33 +70,37 @@ export function BottleLogger({ onDone, idPrefix = "bottle" }: { onDone?: () => v
         amountMl: Math.round(displayToMl(amount, units) * 10) / 10,
       });
       if (!r.ok) return void toast.error(r.error);
-      toast(`Bottle saved, ${amount} ${unit}`, { action: { label: "Undo", onClick: () => void removeMilkFeed(r.id) } });
+      loggedToast(`Logged ${amount} ${unit} bottle · ${r.by}`, () => removeMilkFeed(r.id));
       setAmount(null);
       when.reset();
-      onDone?.();
     });
   }
 
   return (
     <div className="grid gap-4">
-      <Segmented label="Milk" value={kind} onChange={setKind} options={KINDS} size="lg" />
+      <Segmented label="Milk" value={kind} onChange={setKind} options={KINDS} />
 
-      <div role="radiogroup" aria-label={`Amount in ${unit}`} className="grid grid-cols-5 gap-2">
-        {presets.map((p) => (
-          <button
+      <div
+        role="radiogroup"
+        aria-label={`Amount in ${unit}`}
+        onKeyDown={(e) => roving(e, presets.map((p) => ({ value: String(p) })), amount == null ? null : String(amount), (v) => setAmount(Number(v)))}
+        className="grid grid-cols-5 gap-2"
+      >
+        {presets.map((p, i) => (
+          <TactileButton
             key={p}
-            type="button"
             role="radio"
             aria-checked={amount === p}
+            tabIndex={amount === p || (!presets.includes(amount as number) && i === 0) ? 0 : -1}
             onClick={() => setAmount(p)}
             className={cn(
               "flex h-14 flex-col items-center justify-center rounded-xl border text-base font-medium tabular-nums transition-colors",
-              amount === p ? "border-foreground bg-foreground text-background" : "border-border bg-surface hover:bg-muted",
+              amount === p ? "border-foreground bg-foreground text-background" : "glass-rim bg-surface hover:bg-muted",
             )}
           >
             {p}
             <span className={cn("text-[0.6875rem] font-normal", amount === p ? "text-background/70" : "text-muted-foreground")}>{unit}</span>
-          </button>
+          </TactileButton>
         ))}
       </div>
 

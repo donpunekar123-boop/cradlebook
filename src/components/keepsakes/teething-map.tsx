@@ -2,19 +2,21 @@
 
 import { Loader2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useId, useOptimistic, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useId, useOptimistic, useState } from "react";
+import { toast } from "@/lib/toast";
 
 import { logTooth } from "@/app/(app)/keepsakes/actions";
 import { Segmented, SourceBadge } from "@/components/feeding/shared";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { AdaptiveSheet, AdaptiveSheetDescription, AdaptiveSheetTitle } from "@/components/glass/adaptive-sheet";
 import { usePronouns } from "@/components/profile/pronouns-context";
 import { Asset3D } from "@/components/visual/asset-3d";
 import { ADA_CHART, AAP_TEETHING, TEETH, TEETHING_TIPS, TOOTH_BY_CODE, toothName, type Tooth } from "@/data/teeth";
 import { cap } from "@/lib/pronouns";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { Rolling } from "@/components/motion/rolling";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export type ToothView = {
   code: string;
@@ -107,7 +109,7 @@ export function TeethingMap({ teeth, dob, today, me }: { teeth: ToothView[]; dob
       <div className="flex items-center gap-3">
         <Asset3D name="tooth" size={44} />
         <p className="font-serif text-title tabular-nums">
-          {erupted.length} <span className="text-muted-foreground">of 20 teeth</span>
+          <Rolling value={erupted.length} /> <span className="text-muted-foreground">of 20 teeth</span>
         </p>
       </div>
 
@@ -320,12 +322,13 @@ function ToothSheet({
   onSaved: (t: ToothView) => void;
 }) {
   const tooth = code ? TOOTH_BY_CODE.get(code) : undefined;
+  // Keep the last tooth on screen while the drawer slides away.
+  const [shown, setShown] = useState(tooth);
+  if (tooth && tooth !== shown) setShown(tooth);
   return (
-    <Sheet open={Boolean(tooth)} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] w-full max-w-lg gap-0 overflow-y-auto rounded-t-2xl border-border bg-background p-0 pb-[env(safe-area-inset-bottom)]">
-        {tooth && <ToothForm key={tooth.code} tooth={tooth} record={record} dob={dob} today={today} me={me} onDone={onClose} onSaved={onSaved} />}
-      </SheetContent>
-    </Sheet>
+    <AdaptiveSheet open={Boolean(tooth)} onOpenChange={(o) => !o && onClose()}>
+      {shown && <ToothForm key={shown.code} tooth={shown} record={record} dob={dob} today={today} me={me} onDone={onClose} onSaved={onSaved} />}
+    </AdaptiveSheet>
   );
 }
 
@@ -351,7 +354,7 @@ function ToothForm({
   const [date, setDate] = useState(record?.eruptedDate ?? today);
   const [symptoms, setSymptoms] = useState(record?.symptoms ?? "");
   const [remedies, setRemedies] = useState(record?.remedyNotes ?? "");
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const now = ageMonths(dob, today);
   const [from, to] = tooth.erupts;
 
@@ -370,14 +373,14 @@ function ToothForm({
   return (
     <div className="grid gap-5 px-5 pt-5 pb-6">
       <div>
-        <SheetTitle className="font-serif text-title font-normal">{toothName(tooth, pro)}</SheetTitle>
-        <SheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
+        <AdaptiveSheetTitle className="font-serif text-title font-normal">{toothName(tooth, pro)}</AdaptiveSheetTitle>
+        <AdaptiveSheetDescription className="mt-1 text-sm text-muted-foreground tabular-nums">
           Usually {from} to {to} months. {cap(pro.they)} {pro.is} {monthsWords(now)}.
-        </SheetDescription>
+        </AdaptiveSheetDescription>
         <SourceBadge {...ADA_CHART} className="mt-1" />
       </div>
 
-      <Segmented label="Status" value={status} onChange={setStatus} options={STATUS} size="lg" />
+      <Segmented label="Status" value={status} onChange={setStatus} options={STATUS} />
 
       <AnimatePresence initial={false}>
         {status === "ERUPTED" && (

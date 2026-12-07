@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useState } from "react";
+import { memo, useDeferredValue, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -15,7 +14,8 @@ import {
 } from "recharts";
 
 import type { ChartRow, IndicatorSeries } from "@/lib/growth-chart";
-import { spring } from "@/lib/motion";
+import { RollingText } from "@/components/motion/rolling";
+import { Segmented } from "@/components/feeding/shared";
 
 const TABS = [
   { value: "weight", label: "Weight" },
@@ -84,16 +84,83 @@ function EndLabel(name: string, lastIndex: number) {
   return Label;
 }
 
-export function GrowthChart({ series, name, sex }: { series: IndicatorSeries[]; name: string; sex: "FEMALE" | "MALE" }) {
-  const standard = sex === "MALE" ? "boys" : "girls";
-  const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("weight");
-  const s = series.find((x) => x.indicator === tab)!;
+/** The chart itself, memoised: it only redraws when the measurement changes. */
+const Plot = memo(function Plot({ s, name, tab, standard }: { s: IndicatorSeries; name: string; tab: string; standard: string }) {
   const last = s.rows.length - 1;
   const lo = Math.min(...s.rows.map((r) => Math.min(r.p3, r.child ?? Infinity)));
   const hi = Math.max(...s.rows.map((r) => Math.max(r.p97, r.child ?? -Infinity)));
   const step = niceStep((hi - lo) / 5);
   const yDomain: [number, number] = [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
   const yTicks = Array.from({ length: Math.round((yDomain[1] - yDomain[0]) / step) + 1 }, (_, i) => yDomain[0] + i * step);
+  return (
+    <div
+      role="img"
+      aria-label={`${name}'s ${tab} plotted against the WHO ${standard}' percentile curves (3rd to 97th)${s.latest?.percentile ? `; latest is at the ${s.latest.percentile} percentile` : ""}. The table below lists every measurement.`}
+      className="mt-6 h-80 sm:h-96"
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={s.rows} margin={{ top: 8, right: 36, bottom: 0, left: -8 }}>
+          <CartesianGrid vertical={false} stroke="var(--hairline)" />
+          <XAxis
+            dataKey="month"
+            type="number"
+            domain={[0, s.xMaxMonth]}
+            ticks={ticksFor(s.xMaxMonth)}
+            tickFormatter={ageTick}
+            tickLine={false}
+            axisLine={{ stroke: "var(--border)" }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            tickMargin={8}
+          />
+          <YAxis
+            domain={yDomain}
+            ticks={yTicks}
+            tickLine={false}
+            axisLine={false}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            width={52}
+            tickFormatter={(v: number) => `${v} ${s.unit}`}
+          />
+          <Area dataKey="band" stroke="none" fill="var(--chart-band)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
+          {CURVES.map((k) => (
+            <Line
+              key={k}
+              dataKey={k}
+              dot={false}
+              activeDot={false}
+              stroke="var(--chart-curve)"
+              strokeOpacity={k === "p50" ? 1 : 0.55}
+              strokeWidth={1}
+              isAnimationActive={false}
+              label={EndLabel(CURVE_LABEL[k], last)}
+            />
+          ))}
+          <Line
+            dataKey="child"
+            connectNulls
+            stroke="var(--primary)"
+            strokeWidth={2}
+            dot={{ r: 4, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+          <Tooltip
+            cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+            content={(p) => <Readout {...(p as TooltipContentProps<number, string>)} unit={s.unit} />}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
+
+export function GrowthChart({ series, name, sex }: { series: IndicatorSeries[]; name: string; sex: "FEMALE" | "MALE" }) {
+  const standard = sex === "MALE" ? "boys" : "girls";
+  const [picked, setTab] = useState<(typeof TABS)[number]["value"]>("weight");
+  // The pill moves on the tap; the chart (the slow part) redraws just after.
+  const tab = useDeferredValue(picked);
+  const s = series.find((x) => x.indicator === tab)!;
 
   return (
     <section aria-labelledby="growth-chart-title">
@@ -104,7 +171,7 @@ export function GrowthChart({ series, name, sex }: { series: IndicatorSeries[]; 
           </h2>
           {s.latest ? (
             <p className="text-sm text-muted-foreground tabular-nums">
-              <span className="font-serif text-title text-foreground">{s.latest.value}</span>
+              <RollingText text={s.latest.value} className="font-serif text-title text-foreground" />
               {s.latest.percentile && (
                 <>
                   <span className="mx-2 text-border">/</span>
@@ -116,84 +183,10 @@ export function GrowthChart({ series, name, sex }: { series: IndicatorSeries[]; 
             <p className="text-sm text-muted-foreground">No {tab === "head" ? "head" : tab} measurements yet</p>
           )}
         </div>
-        <div role="radiogroup" aria-label="Measurement" className="flex rounded-full bg-muted p-1">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="radio"
-              aria-checked={tab === t.value}
-              onClick={() => setTab(t.value)}
-              className="relative rounded-full px-3.5 py-1.5 text-label font-medium text-muted-foreground transition-colors aria-checked:text-foreground"
-            >
-              {tab === t.value && (
-                <motion.span layoutId="growth-tab" transition={spring.snappy} className="absolute inset-0 rounded-full bg-surface shadow-xs" />
-              )}
-              <span className="relative">{t.label}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented label="Measurement" value={picked} onChange={setTab} options={TABS} />
       </div>
 
-      <div
-        role="img"
-        aria-label={`${name}'s ${tab} plotted against the WHO ${standard}' percentile curves (3rd to 97th)${s.latest?.percentile ? `; latest is at the ${s.latest.percentile} percentile` : ""}. The table below lists every measurement.`}
-        className="mt-6 h-80 sm:h-96"
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={s.rows} margin={{ top: 8, right: 36, bottom: 0, left: -8 }}>
-            <CartesianGrid vertical={false} stroke="var(--hairline)" />
-            <XAxis
-              dataKey="month"
-              type="number"
-              domain={[0, s.xMaxMonth]}
-              ticks={ticksFor(s.xMaxMonth)}
-              tickFormatter={ageTick}
-              tickLine={false}
-              axisLine={{ stroke: "var(--border)" }}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-              tickMargin={8}
-            />
-            <YAxis
-              domain={yDomain}
-              ticks={yTicks}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-              width={52}
-              tickFormatter={(v: number) => `${v} ${s.unit}`}
-            />
-            <Area dataKey="band" stroke="none" fill="var(--chart-band)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
-            {CURVES.map((k) => (
-              <Line
-                key={k}
-                dataKey={k}
-                dot={false}
-                activeDot={false}
-                stroke="var(--chart-curve)"
-                strokeOpacity={k === "p50" ? 1 : 0.55}
-                strokeWidth={1}
-                isAnimationActive={false}
-                label={EndLabel(CURVE_LABEL[k], last)}
-              />
-            ))}
-            <Line
-              dataKey="child"
-              connectNulls
-              stroke="var(--primary)"
-              strokeWidth={2}
-              dot={{ r: 4, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
-              activeDot={{ r: 5, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
-              isAnimationActive={false}
-            />
-            <Tooltip
-              cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
-              content={(p) => <Readout {...(p as TooltipContentProps<number, string>)} unit={s.unit} />}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <Plot s={s} name={name} tab={tab} standard={standard} />
       <p className="mt-3 text-label text-muted-foreground">
         WHO Child Growth Standards, {standard}. Shaded: 15th to 85th percentile.
       </p>

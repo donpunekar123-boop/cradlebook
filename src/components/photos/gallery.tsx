@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download, Frame, Heart, Trash2, X } from "lu
 import { AnimatePresence, motion } from "motion/react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { deletePhoto, saveCaption, setPortrait, toggleFavorite, uploadPhotos, type UploadState } from "@/app/(app)/photos/actions";
 import { FilePicker } from "@/components/media/file-picker";
@@ -12,6 +12,7 @@ import { keepValues } from "@/lib/keep-values";
 import { spring } from "@/lib/motion";
 import { ACCEPT_PHOTOS } from "@/lib/upload-rules";
 import { cn } from "@/lib/utils";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export type PhotoView = {
   id: string;
@@ -41,7 +42,7 @@ export function UploadPhotos() {
     return r;
   }, {});
   return (
-    <form key={key} onSubmit={keepValues(action)}>
+    <form key={key} onSubmit={keepValues(action, pending)}>
       <FilePicker label="Add from this device" accept={ACCEPT_PHOTOS} error={state.error} autoSubmit pending={pending} />
     </form>
   );
@@ -144,11 +145,11 @@ function Lightbox({
   return (
     <DialogPrimitive.Root open={Boolean(p)} onOpenChange={(o) => !o && onClose()}>
       <DialogPrimitive.Portal>
-        {/* The viewer is always dark so photos read true, whatever the theme. */}
-        <DialogPrimitive.Overlay className="dark fixed inset-0 z-50 bg-background data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        {/* The viewer follows the chosen theme: a light canvas in Morning Mist, night in Midnight Lullaby. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="dark fixed inset-0 z-50 flex flex-col text-foreground outline-none"
+          className="fixed inset-0 z-50 flex flex-col text-foreground outline-none"
           onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
           onTouchEnd={(e) => {
             const start = touch.current;
@@ -221,7 +222,7 @@ function Lightbox({
 }
 
 function PhotoDetails({ photo: p, next, onDeleted }: { photo: PhotoView; next: string | null; onDeleted: (next: string | null) => void }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   // Separate, so saving a caption on blur never disables the button being tapped.
   const [, startCaption] = useTransition();
   const [confirm, setConfirm] = useState(false);
@@ -251,7 +252,7 @@ function PhotoDetails({ photo: p, next, onDeleted }: { photo: PhotoView; next: s
         placeholder="Add a caption"
         onChange={(e) => setCaption(e.target.value)}
         onBlur={commit}
-        className="field-sizing-content max-h-28 w-full resize-none bg-transparent font-serif text-lg leading-snug outline-none placeholder:text-muted-foreground/70"
+        className="field-sizing-content max-h-28 w-full resize-none bg-transparent font-serif text-lg leading-snug outline-none placeholder:text-muted-foreground"
       />
       <div className="-mx-3 flex flex-wrap items-center gap-1">
         <button

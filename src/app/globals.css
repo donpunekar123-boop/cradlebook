@@ -26,6 +26,8 @@
   --color-hairline: var(--hairline);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The press spring (stiffness 500, damping 30) as a CSS easing, over 420ms. */
+  --ease-press: linear(0, 0.048, 0.164, 0.313, 0.47, 0.618, 0.746, 0.851, 0.931, 0.988, 1.026, 1.047, 1.057, 1.058, 1.053, 1.046, 1.037, 1.028, 1.019, 1.012, 1.007, 1.003, 1, 0.998, 0.997, 0.997, 0.997, 0.997, 1);
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
@@ -116,8 +118,8 @@
   --destructive: #b4384b;
   --border: #e6e2f0;
   --hairline: #ebe8f3;
-  --input: #dcd7ea;
-  --ring: #9c8fcb;
+  --input: #8b80ad;              /* field edges and switch tracks, 3.4:1 (WCAG 1.4.11) */
+  --ring: #7d6fbf;               /* focus ring, 4:1 */
 
   --sage: #5f8f78;
   --sage-foreground: #2f5544;
@@ -143,6 +145,17 @@
   --milk-shade: #e6dcf2;
   --glass: rgb(255 255 255 / 0.55);
   --star: #9d8fd0;
+
+  /* Liquid glass ("Frosted Morning Mist"): translucent fill, a lavender-white
+     hairline, a specular rim along the top edge and a soft navy float shadow. */
+  --glass-fill: rgb(255 255 255 / 0.65);
+  --glass-fill-strong: rgb(255 255 255 / 0.82);  /* dense reading surfaces */
+  --glass-edge: rgb(255 255 255 / 0.6);
+  --glass-rim: inset 0 1px 0 0 rgb(255 255 255 / 0.85);
+  --glass-float: 0 8px 30px rgb(20 30 56 / 0.06);
+  --glass-float-lift: 0 10px 34px -6px rgb(20 30 56 / 0.16);
+  --glass-solid: #fbfaff;                         /* no-blur fallback */
+  --glass-pill: #ffffff;                          /* the selected segment */
   --gold: #c9a24f;
 
   /* Twilight wash: two soft radial glows, never a hard edge. */
@@ -164,7 +177,7 @@
   --sidebar-accent: #ede9f7;
   --sidebar-accent-foreground: #141e38;
   --sidebar-border: #e6e2f0;
-  --sidebar-ring: #9c8fcb;
+  --sidebar-ring: #7d6fbf;
 }
 
 .dark {
@@ -190,8 +203,8 @@
   --destructive: #f08c9b;
   --border: #26304d;
   --hairline: #1f2843;
-  --input: #2c3657;
-  --ring: #8a7cc4;
+  --input: #5e6994;              /* field edges and switch tracks, 3:1 on cards */
+  --ring: #8a7cc4;               /* focus ring, 5:1 */
 
   --sage: #8fc2a6;
   --sage-foreground: #c5e3d2;
@@ -216,6 +229,16 @@
   --milk-shade: #c9bce8;
   --glass: rgb(255 255 255 / 0.08);
   --star: #f4f2fa;
+
+  /* Liquid glass ("Midnight Liquid Glass") */
+  --glass-fill: rgb(22 31 56 / 0.55);
+  --glass-fill-strong: rgb(22 31 56 / 0.8);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-rim: inset 0 1px 0 0 rgb(255 255 255 / 0.22);
+  --glass-float: 0 12px 36px rgb(0 0 0 / 0.35);
+  --glass-float-lift: 0 14px 40px -8px rgb(0 0 0 / 0.55);
+  --glass-solid: #18213b;
+  --glass-pill: rgb(255 255 255 / 0.1);
   --gold: #e2c27c;
 
   --twilight:
@@ -239,10 +262,20 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  /* A clear keyboard focus ring everywhere (3:1 against both canvases). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   html {
     @apply font-sans;
+    /* Keyboard focus and in-page jumps stop clear of the floating phone dock. */
+    scroll-padding-bottom: 7.5rem;
+    @media (width >= 64rem) {
+      scroll-padding-bottom: 1.5rem;
+    }
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
   }
@@ -298,5 +331,141 @@
   animation: twinkle var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* ───────────── Liquid glass ─────────────
+   glass         frosted surface: floating controls, sheets, toasts, overlays
+   glass-strong  the same, more opaque, for text-dense surfaces
+   glass-rim     only the specular top edge and hairline, for pills on a glass track
+   Where backdrop-filter is unsupported, or the person asks for reduced
+   transparency, every variant falls back to a solid surface. */
+@utility glass {
+  background-color: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--glass-float);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@utility glass-strong {
+  background-color: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--glass-float);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@utility glass-rim {
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--shadow-xs);
+}
+@utility glass-lift {
+  box-shadow: var(--glass-rim), var(--glass-float-lift);
+}
+
+/* Sonner toasts in frosted glass, in our type. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  background-color: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--glass-float-lift);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 9999px;
+  font-weight: 500;
+  padding-inline: 0.875rem;
+}
+
+/* Lenis smooth scrolling (root mode). */
+html.lenis, html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent], .lenis [data-vaul-drawer] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Tactile press for every Button: a 4% spring squeeze, released with a touch of
+   overshoot. Colour changes stay quick and linear. */
+@utility press {
+  transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 420ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--ease-press), ease, ease, ease, ease, ease;
+  &:active:not([aria-haspopup]):not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+/* The add button: navy (lavender in dark) liquid glass with a specular rim. */
+@utility fab-glass {
+  background-color: color-mix(in oklab, var(--primary) 86%, transparent);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.28), var(--glass-float-lift);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* The selected segment of a segmented control: a lit glass pill. */
+@utility glass-pill {
+  background-color: var(--glass-pill);
+  box-shadow: var(--glass-rim), 0 1px 2px rgb(20 30 56 / 0.06), 0 4px 12px -6px rgb(20 30 56 / 0.18);
+}
+
+/* A 44px touch target around a smaller control, without changing its look.
+   The invisible hit area grows only where the control is under 44px, and
+   only vertically for controls that sit side by side (tap-y). The control must
+   be positioned (relative, absolute or fixed); this sets only the hit area. */
+@utility tap {
+  &::after {
+    content: "";
+    position: absolute;
+    top: min(0px, calc((100% - 2.75rem) / 2));
+    bottom: min(0px, calc((100% - 2.75rem) / 2));
+    left: min(0px, calc((100% - 2.75rem) / 2));
+    right: min(0px, calc((100% - 2.75rem) / 2));
+  }
+}
+@utility tap-y {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: min(0px, calc((100% - 2.75rem) / 2));
+    bottom: min(0px, calc((100% - 2.75rem) / 2));
+  }
+}
+
+/* Hero photo: the lower part dissolves into whatever sits behind it (canvas,
+   twilight wash, stars), so her age reads over the faded edge. Desktop keeps
+   the whole print beside the age. */
+@utility portrait-fade {
+  mask-image: linear-gradient(to bottom, black 80%, transparent);
+  @media (width >= 64rem) {
+    mask-image: none;
   }
 }

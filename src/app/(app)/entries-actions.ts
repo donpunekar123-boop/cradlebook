@@ -13,8 +13,7 @@ export type EntryState = { ok?: boolean; errors?: Record<string, string[] | unde
 const utcDay = (d: string) => new Date(`${d}T00:00:00Z`);
 
 async function context() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) throw new Error("No profile yet");
   return { viewer, child };
 }

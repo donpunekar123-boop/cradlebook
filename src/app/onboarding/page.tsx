@@ -9,8 +9,7 @@ import { getChild, requireViewer } from "@/lib/session";
 export const metadata: Metadata = { title: "Profile" };
 
 async function Form() {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   const str = (v: { toString(): string } | null) => (v == null ? null : v.toString());
   const pro = child ? pronounsFor(child.pronouns) : null;
 

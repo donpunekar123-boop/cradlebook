@@ -18,8 +18,7 @@ import { getChild, requireViewer } from "@/lib/session";
 import { deleteMedia, filesFrom, savePhoto } from "@/lib/uploads";
 
 async function context() {
-  const viewer = await requireViewer();
-  const child = await getChild();
+  const [viewer, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) throw new Error("No profile yet");
   return { viewer, child };
 }
@@ -161,7 +160,7 @@ export type UploadState = { ok?: boolean; error?: string; message?: string };
 /** Add photos from this device. */
 export async function uploadPhotos(_: UploadState, form: FormData): Promise<UploadState> {
   const { viewer, child } = await context();
-  const { files, error } = filesFrom(form);
+  const { files, error } = await filesFrom(form);
   if (error) return { error };
   if (!files.length) return { error: "Choose a photo first" };
   let added = 0;

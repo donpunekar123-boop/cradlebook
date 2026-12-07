@@ -6,14 +6,15 @@ import { db } from "@/lib/db";
  * The home portrait: the photo a parent chose, else the latest favourite,
  * else the latest gallery photo.
  */
-async function portraitId(childId: string, avatarMediaId: string | null) {
-  if (avatarMediaId) return avatarMediaId;
-  const photo = await db.mediaItem.findFirst({
+async function portraitOf(childId: string, avatarMediaId: string | null) {
+  const select = { id: true, width: true, height: true } as const;
+  const chosen = avatarMediaId ? await db.mediaItem.findUnique({ where: { id: avatarMediaId }, select }) : null;
+  if (chosen) return chosen;
+  return db.mediaItem.findFirst({
     where: { childId, kind: "PHOTO", healthLogs: { none: {} }, vaccineDoses: { none: {} } },
     orderBy: [{ isFavorite: "desc" }, { takenAt: "desc" }, { createdAt: "desc" }],
-    select: { id: true },
+    select,
   });
-  return photo?.id ?? null;
 }
 
 export async function getDashboard(childId: string, avatarMediaId: string | null = null) {
@@ -41,7 +42,7 @@ export async function getDashboard(childId: string, avatarMediaId: string | null
       take: 40,
       select: { id: true, vaccineName: true, vaccineCode: true, doseLabel: true, dueDate: true },
     }),
-    portraitId(childId, avatarMediaId),
+    portraitOf(childId, avatarMediaId),
   ]);
   return { growth, health, milestones, openDoses, portrait };
 }

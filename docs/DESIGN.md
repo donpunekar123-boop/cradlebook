@@ -67,6 +67,13 @@ app in dark mode or between 20:00 and 05:30 local time, and the wordmark gains a
 - Spacing on the 4/8 scale. Radii: `rounded-lg` inputs, `rounded-2xl` photos, `rounded-full` buttons and pills.
 - Mobile bottom navigation (step 3): text labels plus 1.5px-stroke lucide icons, no
   filled active blobs. Active state is ink colour and a 2px hairline, moved with `layoutId`.
+- The phone dock holds five tabs at most: the four places used every day (Home,
+  Feeding, Play, Photos) and **More**, a sheet grouping the records (Growth,
+  Vaccines, Health), Keepsakes, the emergency card, Notifications and Settings. On a
+  page behind More, that tab shows the page's icon and name. A new section joins
+  More (or a sidebar group), never the dock, unless it is used every day.
+- The desktop sidebar shows every page, grouped by how often it is used and split
+  by hairlines, with no group headings.
 
 ## Icons
 
@@ -116,3 +123,24 @@ stamp's tried or not state). To add one, list it in `src/data/assets-3d.ts` and 
 - Only faint dashed horizontal guides, no vertical grid, no axis lines, few ticks, `tabular-nums`.
 - Tooltip: small floating glass card (`bg-popover/90 backdrop-blur`, hairline border)
   with date, age at measurement, value, change since last and estimated percentile.
+
+## Liquid glass and touch physics
+
+- **Glass is for things that float:** the phone dock, the add button, sheets and
+  drawers, toasts and the hero's Today chip. Use `<GlassSurface>` or the `glass`,
+  `glass-strong` (text-dense), `glass-rim` and `glass-pill` utilities; their colours
+  are the `--glass-*` tokens. Reading surfaces (letters, health notes, vaccine
+  lists) stay on the plain page for contrast.
+- Refraction (`liquid`) only renders in Chromium. Safari and iOS get the frosted
+  glass alone, which is the designed baseline. Reduced transparency and missing
+  backdrop-filter support fall back to a solid surface.
+- **Press:** every `Button` squeezes to 96% on the press spring (`press` utility,
+  `--ease-press`). Motion elements use `TactileButton` or `spring.press`.
+  Segmented controls slide a `glass-pill` with `spring.press`.
+- **Quick entry on phones** opens in `<AdaptiveSheet>`: a vaul drawer with a grab
+  handle, dragged down to dismiss. On the desktop layout it is a side sheet.
+- **Numbers that change** (milk today, weight, counters) roll with `<Rolling>` or
+  `<RollingText>`.
+- **Log confirmations** use `loggedToast("Logged 120 ml bottle · Dad", undo)`.
+- Lenis smooths wheel and trackpad scrolling only; touch keeps native scrolling.
+  Reduced motion turns Lenis and Motion animation off.

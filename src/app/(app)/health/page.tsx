@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -13,7 +12,7 @@ import { parentLabelFor } from "@/lib/allowlist";
 import { db } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { getChild, requireViewer } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { SegmentedLinks } from "@/components/feeding/shared";
 
 export const metadata = { title: "Health" };
 
@@ -46,25 +45,12 @@ const toView = (a: { id: string; originalName: string | null; mimeType: string; 
 
 function Filters({ active }: { active: FilterKey }) {
   return (
-    <nav aria-label="Filter" className="-mx-5 mb-6 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-      <ul className="flex w-max gap-1">
-        {FILTERS.map((f) => (
-          <li key={f.key}>
-            <Link
-              href={f.key === "all" ? "/health" : `/health?type=${f.key}`}
-              aria-current={active === f.key ? "page" : undefined}
-              scroll={false}
-              className={cn(
-                "block rounded-full px-3.5 py-1.5 text-label font-medium transition-colors",
-                active === f.key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {f.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="mb-6">
+      <SegmentedLinks
+        label="Filter"
+        options={FILTERS.map((f) => ({ href: f.key === "all" ? "/health" : `/health?type=${f.key}`, label: f.label, active: active === f.key }))}
+      />
+    </div>
   );
 }
 
@@ -106,8 +92,7 @@ async function Files({ childId }: { childId: string }) {
 }
 
 async function Timeline({ searchParams }: { searchParams: PageProps<"/health">["searchParams"] }) {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) redirect("/onboarding");
   const raw = (await searchParams).type;
   const active = (FILTERS.find((f) => f.key === raw)?.key ?? "all") as FilterKey;

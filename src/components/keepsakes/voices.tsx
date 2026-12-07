@@ -2,8 +2,8 @@
 
 import { Loader2, Mic, Pause, Play, Square, Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "@/lib/toast";
 
 import { removeRecording, uploadRecording } from "@/app/(app)/keepsakes/actions";
 import { Chips } from "@/components/feeding/shared";
@@ -13,6 +13,7 @@ import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { usePronouns } from "@/components/profile/pronouns-context";
 import { cap } from "@/lib/pronouns";
+import { useSubmitTransition } from "@/lib/use-submit-guard";
 
 export type VoiceView = {
   id: string;
@@ -105,7 +106,7 @@ function Recorder() {
   const [elapsed, setElapsed] = useState(0);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>("LAUGH");
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const rec = useRef<Live | null>(null);
   const [unsupported, setUnsupported] = useState(false);
 
@@ -217,10 +218,12 @@ function Recorder() {
     <div className="mt-2 grid justify-items-center gap-4">
       <div aria-hidden className="flex h-10 items-center gap-1.5">
         {levels.map((l, i) => (
+          // A full-height bar scaled on the GPU: height would relayout on every level tick.
           <motion.span
             key={i}
-            className={cn("w-1.5 rounded-full", recording ? "bg-lavender" : "bg-muted")}
-            animate={{ height: recording ? 6 + l * 34 : 6 }}
+            className={cn("h-10 w-1.5 origin-center rounded-full", recording ? "bg-lavender" : "bg-muted")}
+            initial={false}
+            animate={{ scaleY: (recording ? 6 + l * 34 : 6) / 40 }}
             transition={spring.snappy}
           />
         ))}
@@ -254,7 +257,7 @@ function VoiceCard({ v }: { v: VoiceView }) {
   const [on, setOn] = useState(false);
   const [t, setT] = useState(0);
   const [confirm, setConfirm] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSubmitTransition();
   const progress = Math.min(1, t / v.seconds);
 
   function toggle() {
@@ -313,8 +316,9 @@ function VoiceCard({ v }: { v: VoiceView }) {
           className="relative h-1.5 flex-1 cursor-pointer rounded-full bg-muted"
         >
           <motion.span
-            className="absolute inset-y-0 left-0 rounded-full bg-lavender"
-            animate={{ width: `${progress * 100}%` }}
+            className="absolute inset-0 origin-left rounded-full bg-lavender"
+            initial={false}
+            animate={{ scaleX: progress }}
             transition={{ duration: 0.25, ease: "linear" }}
           />
         </div>

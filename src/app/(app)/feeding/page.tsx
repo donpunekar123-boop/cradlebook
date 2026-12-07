@@ -20,8 +20,7 @@ export const metadata = { title: "Feeding" };
 const by = (p: "MOM" | "DAD") => (p === "MOM" ? "Mom" : "Dad");
 
 async function Feeding({ searchParams }: { searchParams: PageProps<"/feeding">["searchParams"] }) {
-  await requireViewer();
-  const child = await getChild();
+  const [, child] = await Promise.all([requireViewer(), getChild()]);
   if (!child) return <Empty>Add your child’s profile first</Empty>;
   const sp = await searchParams;
   const tab = (TABS.find((t) => t.value === sp.tab)?.value ?? "milk") as Tab;

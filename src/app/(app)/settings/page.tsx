@@ -5,13 +5,14 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { PARENT_LABEL } from "@/lib/allowlist";
-import { db } from "@/lib/db";
+import { preferenceOf } from "@/lib/prefs";
 import { cap, pronounsFor } from "@/lib/pronouns";
 import { getChild, requireViewer } from "@/lib/session";
 import { signOutEverywhere } from "./actions";
 import { UnitsToggle } from "@/components/units/units-toggle";
 import { Appearance } from "./appearance";
 import { PinSettings } from "./pin-settings";
+import { Vibration } from "./vibration";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -19,7 +20,7 @@ const row = "flex min-h-16 items-center justify-between gap-4 py-4";
 
 async function Content() {
   const viewer = await requireViewer();
-  const [pref, child] = await Promise.all([db.userPreference.findUnique({ where: { userId: viewer.id } }), getChild()]);
+  const [pref, child] = await Promise.all([preferenceOf(viewer.id), getChild()]);
   return (
     <>
       <ul className="divide-y divide-hairline border-y border-hairline">
@@ -41,10 +42,20 @@ async function Content() {
             <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
           </Link>
         </li>
+        <li>
+          <Link href="/settings/notifications" className={`${row} group`}>
+            <span>
+              <span className="block">Notifications</span>
+              <span className="text-label text-muted-foreground">Push on this phone, quiet hours, reminders</span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
+          </Link>
+        </li>
         <li className={row}>
           <span>Appearance</span>
           <Appearance />
         </li>
+        <Vibration className={row} />
         <li className={row}>
           <span>Units</span>
           <UnitsToggle units={pref?.unitSystem ?? "METRIC"} id="settings-units" />
@@ -76,7 +87,7 @@ export default function SettingsPage() {
       <header className="flex h-14 items-center lg:hidden">
         <Link
           href="/"
-          className="-ml-2 flex items-center gap-1 rounded-full py-2 pr-3 pl-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="-ml-2 flex items-center gap-1 min-h-11 rounded-full pr-3 pl-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="size-5" strokeWidth={1.5} />
           Home

@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "52mb" },
     proxyClientMaxBodySize: "52mb",
+    // Keep a visited tab in the browser for 30 seconds, so going back to it is
+    // instant instead of a fresh server render. Every save still refreshes it
+    // at once (the actions revalidate the layout); only the other parent's
+    // changes can take up to 30 seconds to appear without a reload.
+    staleTimes: { dynamic: 30 },
   },
   partialPrefetching: true,
   turbopack: {

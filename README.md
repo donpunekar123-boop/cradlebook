@@ -48,10 +48,17 @@ parent can run their own copy for a daughter or a son, under their child's name.
 - **Photos** from the phone or imported from Google Photos, with location data removed.
 - **Keepsakes:** milestones, voice recordings of laughs and first words, and
   **time-capsule letters** sealed until a birthday you choose.
+- **Play:** three 5-minute, screen-free ideas a day for the child's age, CDC milestone
+  checklists, a play passport and a toy shelf that suggests rotations.
+- **Reminders and push notifications:** play time, vitamin D, feed gaps, vaccines,
+  toy rotation, the monthly birthday and your own, with quiet hours and a bell for
+  what is due today.
 - **Evidence-based guidance:** feeding, teething and safety tips, each linked to its
   WHO, AAP, CDC, ADA or IAP source.
 - **Made for two:** a quiet "Mom" or "Dad" on everything either parent logs,
   metric or imperial units per parent, light and dark mode, and an optional PIN lock.
+- **Feels like a native app:** frosted-glass controls, swipe between tabs anywhere on
+  the page, a dock you can slide along, and light, adjustable vibration on Android.
 - **Installable PWA** for iPhone and Android, with shortcuts to the emergency card.
 
 ## Private by design
@@ -153,6 +160,74 @@ npm run demo:seed -- mom@gmail.com dad@gmail.com
 **Back up the database and `UPLOAD_DIR` together.** On a server, `deploy/backup.sh`
 does both, optionally encrypted; see [docs/DEPLOY.md](docs/DEPLOY.md).
 
+## Play
+
+**Play** holds short, screen-free ideas matched to your child's age, and keeps track of how
+they are growing, without scores or pressure.
+
+- **Today**: three 5-minute ideas a day, the same on both phones, one per area
+  where possible (moving, talking, thinking, feeling). Shuffle any card. **Played
+  today** logs who played, how your child took to it, and an optional everyday cue to
+  repeat. Below, a short note on what this month often brings.
+- **Milestones**: the CDC "Learn the Signs. Act Early." checklists (2022) and a few
+  Pathways sensory items, grouped by area. Tap to move a milestone from not yet to
+  emerging to observed, and attach a photo or voice keepsake. Every baby has their
+  own pace; if something worries you, ask your pediatrician.
+- **Passport**: every logged play by day, with the everyday cues pinned on top.
+- **Toy shelf**: keep about six toys out and the rest stored. **Rotate shelf**
+  suggests swapping toys that have been out for 14 days or more.
+
+Each idea and tip links to its CDC, AAP (HealthyChildren.org) or Pathways.org source.
+
+## Notifications and reminders
+
+The bell at the top shows recent reminders and what is still to come today, with
+**Mark done** and **Snooze 30m**. **Settings → Notifications** turns on push for
+the phone you are holding, sets quiet hours, the vaccine reminder lead time and
+your time zone (`DEFAULT_TIME_ZONE`, else UTC, until you pick one), and lists the reminders:
+
+- Built in: daily 5-minute play (5 PM), vitamin D (off until you turn it on), a
+  milk-feed gap alert (off by default; never during quiet hours), vaccine alerts
+  (a few days before and the morning of), toy rotation every 14 days, and the
+  monthly birthday.
+- Your own: any title, a time, once, daily, weekly or every few days, for Mom,
+  Dad or both.
+
+### Setting up push
+
+1. Generate keys once and put them in `.env` (see `.env.example`):
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+   Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (and `VAPID_PUBLIC_KEY` to the same value on
+   Docker), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and a long random `CRON_SECRET`.
+2. On each phone, open **Settings → Notifications → Enable notifications on this
+   phone**, then **Send test notification**. On iPhone, push only works after
+   **Add to Home Screen** (iOS 16.4 or later); the card shows the steps.
+
+### Sending reminders on time
+
+Due reminders go out when something calls the dispatcher with the secret:
+
+```bash
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://your-domain/api/cron/notifications
+```
+
+Call it every 15 minutes. On the Docker server, add it to `crontab -e`:
+
+```
+*/15 * * * * curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" https://your-domain/api/cron/notifications > /dev/null
+```
+
+Or use a free scheduler such as cron-job.org: URL `https://your-domain/api/cron/notifications`,
+every 15 minutes, with the header `Authorization: Bearer YOUR_CRON_SECRET`.
+`vercel.json` also registers a once-a-day Vercel Cron (Hobby plans allow one run a
+day); Vercel sends `CRON_SECRET` automatically. Add a 15-minute scheduler as well
+for play, feed-gap and custom reminders to arrive on time. Calls are safe to
+repeat: nothing is sent twice.
+
 ## Health information
 
 Growth standards, vaccine schedules and guidance come from WHO, AAP (HealthyChildren.org),
@@ -175,6 +250,7 @@ npm run typecheck && npm run lint
 npm run test:who         # WHO growth maths against WHO's published tables
 npm run test:vaccines    # schedule files and due-date arithmetic
 npm run test:allowlist   # the parent allowlist parser
+npm run test:reminders   # reminder schedules, quiet hours and play data
 ```
 
 ## License

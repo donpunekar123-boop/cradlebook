@@ -3,9 +3,9 @@ import "server-only";
 import sharp from "sharp";
 
 import { db } from "@/lib/db";
-import { newKey, putFile, removeFile, thumbKeyFor, viewKeyFor } from "@/lib/storage";
+import { newKey, putFile, removeFile, takeIncoming, thumbKeyFor, viewKeyFor } from "@/lib/storage";
 
-import { MAX_FILE_BYTES, MAX_FILES } from "@/lib/upload-rules";
+import { blobField, MAX_FILE_BYTES, MAX_FILES } from "@/lib/upload-rules";
 
 type Sniffed = { mime: string; ext: string; image: boolean };
 
@@ -26,9 +26,35 @@ export function sniff(buf: Buffer): Sniffed | null {
 
 export type UploadError = { file: string; message: string };
 
+/**
+ * Files the browser uploaded straight to private Blob storage (on Vercel, where
+ * a request body is capped at 4.5 MB). The form carries {p: pathname, n: name}
+ * for each; the incoming copy is read and deleted here.
+ */
+async function directUploads(form: FormData, field: string): Promise<File[] | { error: string }> {
+  const refs = form.getAll(blobField(field)).filter((v): v is string => typeof v === "string" && v.length > 0);
+  if (refs.length > MAX_FILES) return { error: `Attach up to ${MAX_FILES} files at a time` };
+  const files: File[] = [];
+  for (const raw of refs) {
+    let ref: { p?: unknown; n?: unknown };
+    try {
+      ref = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const name = typeof ref.n === "string" && ref.n ? ref.n.slice(0, 200) : "file";
+    const buf = typeof ref.p === "string" ? await takeIncoming(ref.p) : null;
+    if (!buf) return { error: `${name} didn't finish uploading. Try again.` };
+    files.push(new File([new Uint8Array(buf)], name));
+  }
+  return files;
+}
+
 /** The non-empty files of a form field, checked for count and size. */
-export function filesFrom(form: FormData, field = "files"): { files: File[]; error?: string } {
-  const files = form.getAll(field).filter((f): f is File => f instanceof File && f.size > 0);
+export async function filesFrom(form: FormData, field = "files"): Promise<{ files: File[]; error?: string }> {
+  const direct = await directUploads(form, field);
+  if ("error" in direct) return { files: [], error: direct.error };
+  const files = [...form.getAll(field).filter((f): f is File => f instanceof File && f.size > 0), ...direct];
   if (files.length > MAX_FILES) return { files: [], error: `Attach up to ${MAX_FILES} files at a time` };
   const big = files.find((f) => f.size > MAX_FILE_BYTES);
   if (big) return { files: [], error: `${big.name} is over 10 MB` };
@@ -56,7 +82,7 @@ export async function prepareUploads(files: File[]): Promise<{ prepared: Prepare
 
 /** Read the form's files, check count, size and type. One call for actions. */
 export async function uploadsFrom(form: FormData, field = "files") {
-  const { files, error } = filesFrom(form, field);
+  const { files, error } = await filesFrom(form, field);
   if (error) return { prepared: [] as PreparedUpload[], error };
   return prepareUploads(files);
 }
